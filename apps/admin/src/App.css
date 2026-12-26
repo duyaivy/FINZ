@@ -1,0 +1,61 @@
+.page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 48px 24px 72px;
+}
+
+.hero {
+  margin-bottom: 32px;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  color: #b45309;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hero h1 {
+  margin: 0 0 12px;
+  font-size: 40px;
+}
+
+.lead,
+.muted,
+.card p {
+  color: #57534e;
+}
+
+.status,
+.card {
+  background: #fff;
+  border: 1px solid #e7e5e4;
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.status {
+  margin-bottom: 24px;
+}
+
+.ok {
+  color: #166534;
+  font-weight: 600;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.card h3 {
+  margin: 0 0 8px;
+}
+
+.card code {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 13px;
+}

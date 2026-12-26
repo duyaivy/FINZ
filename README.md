@@ -1,1 +1,92 @@
 # FINZ
+
+Monorepo cho FinZ: web admin, backend Spring Boot và mobile Flutter.
+
+Git root là thư mục `FINZ`. Mở đúng thư mục này trong IntelliJ IDEA.
+
+## Cấu trúc
+
+```text
+FINZ/
+  apps/
+    api/        Spring Boot modular monolith
+    admin/      React + Vite
+    mobile/     Flutter
+  docs/         Tài liệu kiến trúc và quy ước
+  .github/      Issue template
+```
+
+Backend là **một** ứng dụng Spring Boot. Bên trong chia module:
+
+- `identity` — đăng nhập, hồ sơ người học
+- `catalog` — bài học, video, quiz, thẻ ôn
+- `learning` — tiến độ, mức thành thạo
+- `personalization` — gợi ý bài tiếp theo
+- `simulation` — Tổ Ong
+- `admin` — API cho web quản trị
+- `shared` — cấu hình và kiểu dùng chung
+
+Mỗi module có `api`, `domain`, `infra`. Hiện `api` mới có health check; `domain` và `infra` đang để sẵn cho phần nghiệp vụ.
+
+## Yêu cầu máy
+
+- Java 21
+- Node.js LTS
+- Flutter stable
+- IntelliJ IDEA
+- Android SDK nếu chạy mobile trên emulator
+
+## Chạy local
+
+Mở 3 terminal tại thư mục gốc repo. Chạy backend trước, rồi admin và mobile.
+
+Backend:
+
+```powershell
+cd apps/api
+.\mvnw.cmd spring-boot:run
+```
+
+- API: http://localhost:8080/api/health
+- H2 console: http://localhost:8080/h2-console
+- JDBC URL: `jdbc:h2:mem:finz`
+
+Admin, cần API đang chạy:
+
+```powershell
+cd apps/admin
+npm install
+npm run dev
+```
+
+Admin: http://localhost:5173
+
+Mobile:
+
+```powershell
+cd apps/mobile
+flutter pub get
+flutter run
+```
+
+Khi chạy Android emulator, API của máy host là `http://10.0.2.2:8080`.
+
+## Kiểm tra nhanh
+
+Chạy từng khối trong terminal riêng, hoặc chạy tuần tự như dưới đây từ thư mục gốc:
+
+```powershell
+cd apps/api
+.\mvnw.cmd test
+
+cd ../admin
+npm install
+npm run build
+
+cd ../mobile
+flutter test
+```
+
+## Git
+
+Không commit `.idea`, `node_modules`, `target`, `.dart_tool`, `local.properties`.

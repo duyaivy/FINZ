@@ -12,6 +12,11 @@
 - Stage explicit paths after inspection; never blindly `git add .`. Inspect
   `git diff`, `git diff --cached`, `git ls-files --others --exclude-standard` and
   `git diff --check`. Review graph size, sensitive paths and usefulness before staging.
+- Write every new commit subject and body in English; use Conventional Commits.
+  Write PR titles in English too, because squash merges may use the PR title.
+  Vietnamese evidence content does not change the commit-message language.
+  Preserve existing/published history; apply this rule to new commits without rebasing,
+  amending published commits or force-pushing.
 - Conventional Commits, e.g. `feat(catalog): add lesson filter (#123)` or
   `fix(identity): reject expired sessions (#123)`. Evidence: `docs(ai): record issue 123 evidence`.
 - Before every push, recheck the current branch, origin, clean intended state and

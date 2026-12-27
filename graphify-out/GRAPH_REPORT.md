@@ -4,12 +4,12 @@
 - cluster-only mode — file stats not available
 
 ## Summary
-- 529 nodes · 609 edges · 51 communities (24 shown, 27 thin omitted)
+- 531 nodes · 611 edges · 51 communities (25 shown, 26 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 2 edges (avg confidence: 0.75)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9b41182d`
+- Built from commit: `c3da0b8b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -72,7 +72,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (51 total, 27 thin omitted)
+## Communities (51 total, 26 thin omitted)
 
 ### Community 0 - "Community 0"
 Cohesion: 0.05
@@ -103,8 +103,8 @@ Cohesion: 0.07
 Nodes (26): name, enabled, path, allowed-origins, driver-class-name, password, url, username (+18 more)
 
 ### Community 7 - "Community 7"
-Cohesion: 0.10
-Nodes (18): FINZ agent entry point, graphify, graphify, Authenticate locally, Daily use, FINZ local AI workflow onboarding, Generate and validate, Install and discover skills (+10 more)
+Cohesion: 0.09
+Nodes (19): FINZ agent entry point, graphify, graphify, Language conventions, Authenticate locally, Daily use, FINZ local AI workflow onboarding, Generate and validate (+11 more)
 
 ### Community 8 - "Community 8"
 Cohesion: 0.10
@@ -168,12 +168,16 @@ Nodes (4): Cách kiểm tra, Mục tiêu, Phạm vi, Việc cần làm
 
 ### Community 26 - "Community 26"
 Cohesion: 0.50
+Nodes (3): Commit / PR sequencing without a circular SHA, Evidence conventions, Language
+
+### Community 27 - "Community 27"
+Cohesion: 0.50
 Nodes (3): Chạy, FinZ API, Test
 
 ## Knowledge Gaps
-- **216 isolated node(s):** `runs-on`, `timeout-minutes`, `runs-on`, `timeout-minutes`, `if` (+211 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 282 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **27 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **218 isolated node(s):** `runs-on`, `timeout-minutes`, `runs-on`, `timeout-minutes`, `if` (+213 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 284 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **26 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
@@ -181,7 +185,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Why does `jobs` connect `Community 0` to `Community 10`?**
   _High betweenness centrality (0.000) - this node is a cross-community bridge._
 - **What connects `runs-on`, `timeout-minutes`, `runs-on` to the rest of the system?**
-  _216 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _218 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Community 0` be split into smaller, more focused modules?**
   _Cohesion score 0.05297532656023222 - nodes in this community are weakly interconnected._
 - **Should `Community 1` be split into smaller, more focused modules?**

@@ -13,6 +13,20 @@ Every check records command, working directory, exit code, result and relevant o
 Retain local raw logs only locally; copy a reviewed concise excerpt into the report.
 Never include tokens, environment dumps, private data or credentials.
 
+## Language
+
+Write the content of `.ai/reports/issue-*.md` in Vietnamese: headings, narrative,
+acceptance criteria, validation explanations, review findings and limitations.
+Use the Vietnamese `.ai/templates/issue-report.md`. Preserve exact commands,
+paths, identifiers, SHA values, source titles and verbatim log excerpts; keep the
+status labels PASS, FAIL, BLOCKED and NOT RUN unchanged. Evidence copied into the
+PR body must remain Vietnamese. Do not translate unrelated code/docs or rewrite
+historical results as part of this language preference.
+
+Commit subjects/bodies and PR titles remain English under GIT_POLICY.md, including
+commits whose only change is a Vietnamese evidence report. For example:
+`docs(ai): record issue 123 evidence`.
+
 ## Commit / PR sequencing without a circular SHA
 
 1. Draft report during work, with unexecuted fields NOT RUN.

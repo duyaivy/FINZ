@@ -96,6 +96,28 @@ Reviewer độc lập đã đọc toàn bộ thay đổi được theo dõi và 
 
 Theo yêu cầu tiếp theo, dịch báo cáo evidence và mô tả PR sang tiếng Việt. Thay đổi trong repository chỉ gồm báo cáo và graph được tái tạo; không sửa mã nguồn, cấu hình workflow hoặc kiểm thử. Giữ nguyên trạng thái PASS/FAIL/BLOCKED/NOT RUN, lệnh và SHA của các lần kiểm chứng đã diễn ra. Các kết quả trong bảng phía trên là lịch sử triển khai, không phải tuyên bố chạy lại toàn bộ kiểm thử ứng dụng tại local cho bản dịch. Kiểm tra tài liệu, workflow và graph cho lần cập nhật này được thực hiện trước commit; trạng thái CI mới được cập nhật trong PR.
 
+## Quy tắc ngôn ngữ trong repository
+
+Theo yêu cầu tiếp theo, đã bổ sung quy tắc vào `AGENTS.md`, `.ai/GIT_POLICY.md` và
+`.ai/REPORTING.md`: commit message (tiêu đề và nội dung) dùng tiếng Anh theo
+Conventional Commits; tiêu đề PR dùng tiếng Anh để phù hợp với squash merge.
+Nội dung evidence dùng tiếng Việt, kể cả phần sao chép vào PR. Đã chuyển mẫu
+`.ai/templates/issue-report.md` sang tiếng Việt; giữ nguyên lệnh, đường dẫn, SHA,
+log nguyên văn và các nhãn PASS/FAIL/BLOCKED/NOT RUN. Claude Code nạp `AGENTS.md`
+qua `CLAUDE.md`, nên cùng áp dụng chính sách này. Không đổi lịch sử commit đã push.
+
+Các commit do agent tạo cho Issue #74 trước cập nhật này đều đã dùng tiếng Anh.
+Bản cập nhật chỉ sửa hướng dẫn, mẫu báo cáo, evidence và graph; không sửa nghiệp vụ
+hoặc workflow CI. Các kiểm tra triển khai được ghi phía trên là kết quả lịch sử;
+CI của commit quy tắc mới được ghi trong mô tả PR sau khi quan sát thực tế.
+
+Kiểm tra riêng cho cập nhật quy tắc tại thư mục gốc worktree: `bash .ai/scripts/check.sh workflow`
+trả mã 0, **PASS** (14 kiểm thử Python, cú pháp shell và khoảng trắng);
+`bash .ai/scripts/graph.sh` và `python3 .ai/scripts/validate_graph.py` trả mã 0, **PASS**
+(79 tệp, 531 node / 611 edge). Đối chiếu tài liệu xác nhận Codex/Claude dùng cùng
+quy tắc, mẫu evidence tiếng Việt, các commit Issue hiện có dùng tiếng Anh và giữ
+nguyên 31 trạng thái kiểm chứng/nghiệm thu gốc.
+
 ## Rủi ro và giới hạn còn lại
 
 Chưa kiểm chứng phát hành hoặc triển khai production thực tế. Người quản trị phải thiết lập branch protection và người phê duyệt môi trường, với gói GitHub phù hợp; tệp trong repo không tự áp đặt được cài đặt phía máy chủ. Production cần migration schema trước khi khởi động vì profile chủ đích dùng validate. Admin chưa có test/typecheck; chưa có bộ API lint/integration hoặc mobile integration riêng. Quản trị viên Coolify cần giữ nguyên commit đã ghim và cấu hình trong lúc phê duyệt/triển khai; workflow không khóa dashboard. Volume của dự án Docker local finz74 được giữ lại; không xóa dữ liệu. Base image dùng tag phiên bản, chưa ghim digest; build có thể nhận bản vá bảo mật upstream. Các Action dùng tag phiên bản major, chưa ghim SHA.

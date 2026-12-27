@@ -15,6 +15,17 @@ Issue execution is preauthorized within these policies; ask only at their stop c
 FINZ's local-only Graphify policy overrides generation instructions in installed skills.
 Query Graphify first, then inspect actual source before assuming architecture.
 
+## Language conventions
+
+- Write all new commit subjects and bodies in English using Conventional Commits.
+- Write PR titles in English so squash-merge commit messages follow the same rule.
+- Write evidence reports in `.ai/reports/issue-*.md` in Vietnamese, including headings,
+  explanations, results and limitations. Keep commands, paths, identifiers, SHAs,
+  verbatim logs and PASS/FAIL/BLOCKED/NOT RUN unchanged. Evidence copied into a PR
+  remains Vietnamese. Use `.ai/templates/issue-report.md`.
+- These repository rules apply to both Codex and Claude Code. Do not rewrite
+  published history or translate unrelated source/docs to apply this preference.
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.

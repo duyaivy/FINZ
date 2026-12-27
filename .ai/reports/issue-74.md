@@ -1,95 +1,101 @@
-# Issue #74 — Docker, CI, Semantic Release and Coolify
+# Issue #74 — Docker, CI, phát hành phiên bản và Coolify
 
 - Issue: https://github.com/duyaivy/FINZ/issues/74
-- Agent/date: Codex, 2026-12-27
-- Branch: ai/issue-74-infra-01-p1-docker-compose-ci-cd-semantic-release-v-coo (isolated worktree)
-- Overall: PASS for scoped implementation and code CI; production setup/rollout and main release NOT RUN. No production deployment or merge.
+- Agent / ngày thực hiện: Codex, 2026-12-27.
+- Nhánh: `ai/issue-74-infra-01-p1-docker-compose-ci-cd-semantic-release-v-coo`, sử dụng worktree riêng.
+- Kết quả tổng thể: **PASS** đối với phần triển khai và CI của mã nguồn. Cấu hình, triển khai production và phát hành thực tế trên `main`: **NOT RUN**. Không merge hoặc triển khai production.
+- Ngôn ngữ: báo cáo được dịch sang tiếng Việt theo yêu cầu; giữ nguyên lệnh, SHA, kết quả và các giới hạn của bằng chứng gốc.
 
-## Acceptance criteria
+## Tiêu chí nghiệm thu
 
-| Criterion | Status | Evidence |
+| Tiêu chí | Trạng thái | Bằng chứng |
 | --- | --- | --- |
-| Compose valid; API/PostgreSQL health and persistence | PASS | Actual Docker build and smoke check exit 0; JDBC connection established; HTTP UP; row survived restart |
-| PR open/synchronize CI for API/Admin/Mobile/Docker | PASS | PR creation triggered run 52103574921; fix push retriggered run 52103819026, all five jobs + aggregate checks PASS |
-| Failed CI prevents release; only successful main commits | PASS | Release needs aggregate checks; aggregate rejects failures/skips/cancellation; main push only; local publication guard rejects PRs; hosted main release NOT RUN |
-| SemVer/no overwrite/traceable notes | PASS | 9 release tests, including real local Git fixture with existing tag/rerun/patch/minor/major and commit-linked notes; no remote tags created |
-| Coolify secrets/config/approval; no automatic production deployment | PASS | Manual-only main workflow, environment reviewer preflight, exact-SHA CI/pin checks and auto-deploy rejection; live setup/rollout NOT RUN |
-| PR template with review/evidence sections | PASS | .github/PULL_REQUEST_TEMPLATE.md reviewed; actual PR will use its sections |
-| Documentation and honest evidence | PASS | docs/development-and-release.md; this report and plan |
-| No secrets/business changes/merge/production deploy | PASS | Explicit-path diff review; only runtime/build/tooling/docs and widget-test formatting; production never contacted |
+| Compose hợp lệ; API kết nối PostgreSQL; healthcheck và lưu trữ bền vững hoạt động | PASS | Docker build và smoke test thực tế trả mã 0; kết nối JDBC thành công; HTTP báo UP; dữ liệu vẫn còn sau khi khởi động lại PostgreSQL |
+| CI cho API/Admin/Mobile/Docker chạy khi mở hoặc cập nhật PR | PASS | Mở PR kích hoạt lượt 52103574921; đẩy bản sửa kích hoạt lại lượt 52103819026; cả 5 job và kiểm tra tổng hợp đều PASS |
+| CI lỗi thì không phát hành; chỉ phát hành commit hợp lệ trên main | PASS | Job release phụ thuộc kiểm tra tổng hợp, từ chối job lỗi/bị bỏ qua/bị hủy; chỉ chạy khi push main; cơ chế chặn cục bộ từ chối sự kiện PR. Phát hành thực tế trên main: NOT RUN |
+| Tag theo SemVer, không ghi đè, release notes truy vết được commit | PASS | 9 kiểm thử phát hành, gồm Git repo thực với tag có sẵn, chạy lại, tăng patch/minor/major và ghi chú có liên kết commit; không tạo tag trên remote |
+| Cấu hình secrets và phê duyệt Coolify; không tự động triển khai production | PASS | Workflow chạy thủ công từ main; kiểm tra người phê duyệt, CI và commit SHA chính xác; từ chối auto-deploy. Thiết lập và triển khai thực tế: NOT RUN |
+| PR template có nội dung review và evidence | PASS | Đã review `.github/PULL_REQUEST_TEMPLATE.md`; mô tả PR sử dụng các mục tương ứng |
+| Có tài liệu và báo cáo bằng chứng trung thực | PASS | `docs/development-and-release.md`, báo cáo này và kế hoạch thực hiện |
+| Không commit secrets, sửa nghiệp vụ, merge hoặc triển khai production | PASS | Review từng đường dẫn trong diff; chỉ thay đổi cấu hình chạy/build, công cụ, tài liệu và định dạng widget test; không gửi yêu cầu tới production |
 
-## Initial architecture and Graphify
+## Kiến trúc ban đầu và Graphify
 
-Java21/Spring Boot4.2.1 modular monolith has actuator and Modulith JPA; H2 direct-local/test datasource. React/Vite Admin has npm lint/build but no test/typecheck scripts. Flutter3.50.4/Dart3.14.4 has a widget test. No existing Docker/Compose/workflows/release/PR template. No business logic or module boundary changes. Linked #69 is broader MVP QA and stays open.
+Backend Java 21 / Spring Boot 4.2.1 là modular monolith, đã có Actuator và Modulith JPA; chạy trực tiếp ở local và kiểm thử dùng H2. Admin React/Vite có lệnh npm lint/build nhưng chưa có script test/typecheck. Mobile Flutter 3.50.4 / Dart 3.14.4 có widget test. Trước Issue chưa có Docker, Compose, workflow CI, cấu hình phát hành hoặc PR template. Không thay đổi nghiệp vụ hay ranh giới module. Issue #69 phụ trách QA tổng thể cho MVP và vẫn được giữ mở.
 
-Queries executed in the active worktree:
-- `graphify query "Docker Compose CI release Coolify architecture modules" --graph graphify-out/graph.json --depth 1 --budget 2000`: architecture doc and Admin module overview; configuration semantics limited, cross-checked actual manifests/source.
-- `graphify query "FinzApp main.dart" --graph graphify-out/graph.json --depth 1 --budget 800`: existing Flutter scaffold; format failure located in widget test.
-- Before initial source exploration: `graphify query "issue.py inspect run_gh GitHub workflow" --graph graphify-out/graph.json`.
+Các truy vấn đã chạy trong worktree đang sử dụng:
 
-Actual sources inspected: docs/architecture.md, docs/modules.md, apps/api/pom.xml and application.yml, JUnit context/Modulith tests, apps/admin/package.json, apps/mobile/pubspec.yaml and widget test, existing runner/policies. Graph rebuilt locally using deterministic extraction only; integrity, source hashes and all FINZ scopes validated (79 files, 522 nodes/600 edges on the initial rebuild; final snapshot: 529 nodes / 609 edges).
+- `graphify query "Docker Compose CI release Coolify architecture modules" --graph graphify-out/graph.json --depth 1 --budget 2000`: định vị tài liệu kiến trúc và tổng quan module Admin; thông tin cấu hình được đối chiếu với manifest và mã nguồn thực tế.
+- `graphify query "FinzApp main.dart" --graph graphify-out/graph.json --depth 1 --budget 800`: định vị khung ứng dụng Flutter; lỗi định dạng nằm trong widget test.
+- Trước khi tìm hiểu mã nguồn ban đầu: `graphify query "issue.py inspect run_gh GitHub workflow" --graph graphify-out/graph.json`.
 
-## Plan and implementation
+Đã đọc thực tế: `docs/architecture.md`, `docs/modules.md`, `apps/api/pom.xml`, `application.yml`, kiểm thử JUnit context/Modulith, `apps/admin/package.json`, `apps/mobile/pubspec.yaml`, widget test, script kiểm tra và các chính sách hiện có. Graph được dựng hoàn toàn cục bộ bằng trích xuất xác định; đã kiểm tra tính toàn vẹn, hash mã nguồn và phạm vi các ứng dụng FINZ. Lần dựng đầu: 79 tệp, 522 node / 600 edge; bản sau khi hoàn tất triển khai: 529 node / 609 edge. Bản dịch làm thay đổi các tiêu đề tài liệu nên graph được tái tạo theo nội dung mới; kết quả kiểm tra riêng của bản dịch được ghi ở phần cập nhật bên dưới.
 
-[Plan](../plans/issue-74.md). Three dependent phases completed in one isolated branch: Docker/template; CI/release; Coolify/docs. Production database profile validates an already provisioned schema; local Compose alone enables Hibernate update for Modulith bootstrap. Health uses actuator JDBC aggregation, not the static /api/health endpoint. Container runs nonroot; local API binds localhost and DB has no published port.
+## Kế hoạch và triển khai
 
-Release uses locked official @semantic-release/core1.0.0 with explicit analyzer/notes/GitHub plugins and Node26.13.0. Chose core to omit unused npm-publishing dependency: initial semantic-release25 audit had 26 advisories; final core lock audit reports zero. Actual dry run loads all production plugins and skips feature-branch publication. No release/tag pushed. Manual Coolify GET verifies pinned commit/disabled auto-deploy then authenticated POST deploy; approval checked before and after environment approval. No credentials or production requests were used during implementation.
+[Kế hoạch thực hiện](../plans/issue-74.md). Hoàn thành ba giai đoạn có phụ thuộc trên cùng một nhánh riêng: Docker/PR template; CI/phát hành; Coolify/tài liệu. Profile database production kiểm tra schema đã được chuẩn bị; chỉ Compose local bật Hibernate update để tạo bảng Modulith ban đầu. Healthcheck sử dụng trạng thái JDBC tổng hợp của Actuator. Container chạy bằng người dùng không phải root; API local chỉ bind localhost và database không công khai cổng ra host.
 
-## Validation
+Phát hành dùng `@semantic-release/core` 1.0.0 chính thức, khóa phiên bản dependency, khai báo rõ plugin phân tích commit, tạo ghi chú và GitHub; sử dụng Node 26.13.0. Chọn core để loại bỏ dependency xuất bản npm không dùng đến: bản thử semantic-release 25 ban đầu có 26 cảnh báo audit; bộ dependency cuối báo 0 lỗ hổng. Dry run thực tế nạp đầy đủ plugin dùng cho phát hành rồi bỏ qua việc phát hành trên nhánh feature. Không đẩy release hoặc tag. Quy trình Coolify thủ công dùng GET để xác minh commit đã ghim và auto-deploy đã tắt, sau đó mới cho phép POST có xác thực; kiểm tra điều kiện trước và sau bước phê duyệt môi trường. Không sử dụng thông tin truy cập production hoặc gửi yêu cầu tới production trong quá trình thực hiện.
 
-All commands below use the isolated repository root unless cwd specified. Raw logs are local; excerpts are preserved here and hosted CI artifacts will provide persistent evidence.
+## Kiểm chứng
 
-| Check | Status | Command / cwd | Exit | Actual evidence |
+Các lệnh dưới đây chạy tại thư mục gốc worktree riêng, trừ khi cột lệnh ghi thư mục khác. Log gốc được giữ cục bộ; trích đoạn và liên kết CI trong báo cáo cung cấp bằng chứng để người review kiểm tra lại.
+
+| Kiểm tra | Trạng thái | Lệnh / thư mục làm việc | Mã thoát | Bằng chứng thực tế |
 | --- | --- | --- | --- | --- |
-| Baseline API | PASS | bash .ai/scripts/check.sh api | 0 | test and verify PASS; 2 JUnit tests, including Spring Modulith boundaries |
-| Baseline Admin | PASS | bash .ai/scripts/check.sh admin | 0 | npm ci, oxlint, Vite build PASS |
-| Baseline Mobile | FAIL | bash .ai/scripts/check.sh mobile | 1 | format: Changed test/widget_test.dart; analyze/widget test/APK build passed |
-| Final API | PASS | bash .ai/scripts/check.sh api | 0 | test and verify PASS after PostgreSQL driver/profile |
-| Final Mobile | PASS | bash .ai/scripts/check.sh mobile | 0 | dependencies/analyze/format/test/build PASS; widget test formatting only |
-| Docker RED | FAIL | POSTGRES_PASSWORD=<local> COMPOSE_PROJECT_NAME=finz74 API_PORT=18074 bash scripts/compose-smoke.sh | 1 | JDBC connected to PostgreSQL17.11; startup failed missing event_publication table under validate |
-| Docker GREEN | PASS | same smoke command after local-only schema bootstrap | 0 | PASS: API/database healthy; PostgreSQL data survives restart |
-| Release RED | FAIL | node --test tools/release/release.test.mjs | 1 | ERR_MODULE_NOT_FOUND release.config.mjs before implementation |
-| Release commit/config tests | PASS | Node26.13 node --test release.test.mjs / tools/release | 0 | 6 cases: fix patch, feat minor, breaking major, docs/chore none, explicit main/plugins/tag config |
-| Release executable initial dry run | FAIL | node release.mjs --dry-run / tools/release | 1 | core context.options required; corrected runner to public context/config API |
-| Release executable final dry run | PASS | Node26.13 node release.mjs --dry-run / tools/release | 0 | feature branch differs from configured main, therefore a new version will not be published; all GitHub plugins loaded |
-| Release notes/local Git idempotence tests | PASS | Node26.13 node --test release.test.mjs / tools/release | 0 | 9/9 PASS: commit links, PR guard, local bare-remote dry runs/rerun and unchanged existing tag |
-| Release dependency audit | PASS | npm audit --audit-level=moderate / tools/release | 0 | found 0 vulnerabilities (180 packages) |
-| Deployment RED | FAIL | python3 -m unittest discover -s .ai/tests -p test_deploy.py -v | 1 | preflight module absent before implementation |
-| Workflow/guard/deploy GREEN | PASS | bash .ai/scripts/check.sh workflow | 0 | 14 Python tests OK; shell syntax and whitespace PASS |
-| Actions syntax | PASS | /tmp/finz74-actionlint/actionlint -shellcheck= .github/workflows/*.yml | 0 | No errors; shellcheck integration not installed, bash syntax checked separately |
-| Admin unit/typecheck | NOT RUN | No configured scripts | — | npm package has lint/build only; unchanged app behavior |
-| Separate API lint/integration suite | NOT RUN | No configured separate suites | — | JUnit/H2 suite plus real Docker PostgreSQL smoke ran |
-| Hosted code CI | PASS | gh run view 52103819026 / PR75 | 0 | All five checks and aggregate success at c22d951; release skipped as designed |
-| Production configuration/approval/rollout | NOT RUN | Manual operator setup | — | No Coolify secrets/access provided or production trigger invoked |
-| Hosted main release | NOT RUN | main-only workflow | — | Never merge or publish main during Issue execution |
-| Graph regenerate/coverage | PASS | bash .ai/scripts/graph.sh | 0 | Initial 79 files/522 nodes/600 edges; integrity/current hashes/all scopes PASS; 5 upstream field repairs, zero dropped nodes/edges |
-| Fresh full diff review | PASS | Independent Superpowers reviewer plus author diff/security/module/API pass | 0 | 2 Important approval findings reproduced RED then GREEN: disallow admin bypass and bind approval to preflight SHA; authenticated main lookup handles private repositories |
+| API trước thay đổi | PASS | `bash .ai/scripts/check.sh api` | 0 | test và verify PASS; 2 kiểm thử JUnit, gồm kiểm tra ranh giới Spring Modulith |
+| Admin trước thay đổi | PASS | `bash .ai/scripts/check.sh admin` | 0 | npm ci, oxlint và Vite build PASS |
+| Mobile trước thay đổi | FAIL | `bash .ai/scripts/check.sh mobile` | 1 | Kiểm tra định dạng báo `Changed test/widget_test.dart`; analyze, widget test và build APK đều đạt |
+| API sau thay đổi | PASS | `bash .ai/scripts/check.sh api` | 0 | test và verify PASS sau khi thêm driver/profile PostgreSQL |
+| Mobile sau thay đổi | PASS | `bash .ai/scripts/check.sh mobile` | 0 | dependencies/analyze/format/test/build đều PASS; widget test chỉ được chỉnh định dạng |
+| Docker — bước RED | FAIL | `POSTGRES_PASSWORD=<local> COMPOSE_PROJECT_NAME=finz74 API_PORT=18074 bash scripts/compose-smoke.sh` | 1 | JDBC đã kết nối PostgreSQL 17.11; khởi động lỗi do chế độ validate phát hiện thiếu bảng event_publication |
+| Docker — bước GREEN | PASS | Cùng lệnh smoke phía trên, sau khi chỉ bật tạo schema ban đầu cho local | 0 | `PASS: API/database healthy; PostgreSQL data survives restart` |
+| Phát hành — bước RED | FAIL | `node --test tools/release/release.test.mjs` | 1 | Trước triển khai, báo ERR_MODULE_NOT_FOUND cho release.config.mjs |
+| Kiểm thử commit/cấu hình phát hành | PASS | Node 26.13: `node --test release.test.mjs`, tại `tools/release` | 0 | 6 trường hợp: fix tăng patch, feat tăng minor, breaking tăng major, docs/chore không phát hành, cấu hình main/plugin/tag tường minh |
+| Dry run chương trình phát hành ban đầu | FAIL | `node release.mjs --dry-run`, tại `tools/release` | 1 | Core yêu cầu context.options; đã sửa chương trình gọi theo API context/config công khai |
+| Dry run chương trình phát hành sau sửa | PASS | Node 26.13: `node release.mjs --dry-run`, tại `tools/release` | 0 | Nhánh feature khác main nên không xuất bản phiên bản mới; đã nạp toàn bộ plugin GitHub |
+| Release notes và chạy lặp với Git local | PASS | Node 26.13: `node --test release.test.mjs`, tại `tools/release` | 0 | 9/9 PASS: liên kết commit, chặn PR, dry run/chạy lại với bare remote cục bộ, giữ nguyên tag có sẵn |
+| Audit dependency phát hành | PASS | `npm audit --audit-level=moderate`, tại `tools/release` | 0 | `found 0 vulnerabilities` trên 180 package |
+| Triển khai — bước RED | FAIL | `python3 -m unittest discover -s .ai/tests -p test_deploy.py -v` | 1 | Trước triển khai chưa có module kiểm tra điều kiện |
+| Workflow/guard/triển khai — bước GREEN | PASS | `bash .ai/scripts/check.sh workflow` | 0 | 14 kiểm thử Python OK; cú pháp shell và khoảng trắng PASS |
+| Cú pháp GitHub Actions | PASS | `/tmp/finz74-actionlint/actionlint -shellcheck= .github/workflows/*.yml` | 0 | Không có lỗi; chưa cài tích hợp shellcheck, cú pháp bash được kiểm tra riêng |
+| Unit test/typecheck Admin | NOT RUN | Chưa cấu hình script | — | Package npm chỉ có lint/build; không thay đổi hành vi ứng dụng |
+| Bộ lint/integration API riêng | NOT RUN | Chưa cấu hình bộ kiểm tra riêng | — | Đã chạy bộ JUnit/H2 và smoke test PostgreSQL thực tế qua Docker |
+| CI mã nguồn trên GitHub | PASS | `gh run view 52103819026`, PR #75 | 0 | Cả 5 job và kiểm tra tổng hợp thành công tại c22d951; release được bỏ qua đúng thiết kế |
+| Cấu hình, phê duyệt và triển khai production thực tế | NOT RUN | Cần người vận hành thiết lập thủ công | — | Chưa cung cấp secrets/quyền truy cập Coolify và chưa kích hoạt production |
+| Phát hành thực tế trên main | NOT RUN | Workflow chỉ dành cho main | — | Không merge hoặc xuất bản main trong Issue này |
+| Tái tạo graph và kiểm tra độ bao phủ | PASS | `bash .ai/scripts/graph.sh` | 0 | Lần đầu 79 tệp / 522 node / 600 edge; tính toàn vẹn, hash và phạm vi đều PASS; thư viện sửa 5 trường dữ liệu, không loại node/edge |
+| Review toàn bộ diff độc lập | PASS | Reviewer Superpowers độc lập và tác giả kiểm tra diff/bảo mật/module/API | 0 | Hai vấn đề quan trọng về phê duyệt được tái hiện RED rồi sửa GREEN: cấm admin bỏ qua và gắn phê duyệt với SHA ban đầu; truy vấn main có xác thực hỗ trợ repo riêng tư |
 
-## Changed files
+## Các tệp thay đổi
 
-- apps/api/Dockerfile, .dockerignore, pom.xml, application-postgres.yml: container/runtime database support.
-- compose.yaml, .env.example, scripts/compose-smoke.sh: local database and actual smoke/persistence check.
-- .github/PULL_REQUEST_TEMPLATE.md and workflows/ci.yml, deploy-production.yml: review, validation, gated release and manual approval deployment.
-- scripts/verify-deploy.py, .ai/tests/test_deploy.py: fail-closed preflight and tests.
-- tools/release/package.json, package-lock.json, release.config.mjs, release.mjs, release.test.mjs: locked SemVer engine, executable and tests.
-- apps/mobile/test/widget_test.dart: formatting required by existing check only.
-- README.md, docs/architecture.md, docs/development-and-release.md, .ai/plans/issue-74.md, this report: operating/review evidence.
-- graphify-out/graph.json, GRAPH_REPORT.md, coverage.json: deterministic local snapshot (reviewed snapshot).
+- `apps/api/Dockerfile`, `.dockerignore`, `pom.xml`, `application-postgres.yml`: container và cấu hình database khi chạy ứng dụng.
+- `compose.yaml`, `.env.example`, `scripts/compose-smoke.sh`: database local và kiểm tra thực tế healthcheck/lưu trữ dữ liệu.
+- `.github/PULL_REQUEST_TEMPLATE.md`, `workflows/ci.yml`, `deploy-production.yml`: chuẩn review, kiểm chứng, phát hành sau CI và triển khai thủ công có phê duyệt.
+- `scripts/verify-deploy.py`, `.ai/tests/test_deploy.py`: kiểm tra điều kiện theo nguyên tắc thiếu bằng chứng thì chặn, cùng bộ kiểm thử.
+- `tools/release/package.json`, `package-lock.json`, `release.config.mjs`, `release.mjs`, `release.test.mjs`: khóa dependency của công cụ SemVer, chương trình phát hành và kiểm thử.
+- `apps/mobile/test/widget_test.dart`: chỉ định dạng lại theo kiểm tra sẵn có.
+- `README.md`, `docs/architecture.md`, `docs/development-and-release.md`, `.ai/plans/issue-74.md`, báo cáo này: hướng dẫn vận hành và bằng chứng review.
+- `graphify-out/graph.json`, `GRAPH_REPORT.md`, `coverage.json`: graph cục bộ đã được review.
 
-## Review
+## Kết quả review
 
-Independent reviewer inspected all tracked/untracked changes. Two Important findings: administrator approval bypass was accepted, and release tags could resolve to a different commit across approval. Both reproduced with failing tests and fixed; full 14-test Python suite passes. Preflight now exports the SHA, approval job displays it, and deployment requires that exact SHA. Missing/true can_admins_bypass is rejected. Conditional private-repository lookup issue fixed using authenticated GitHub API with a scoped token. Author reviewed API/module boundaries, credentials, dependencies, config and full diff. No business logic changed. Production environment settings and database migrations must be configured by a human; workflow fails closed when protection/read access is absent. No claim of production deployment success.
+Reviewer độc lập đã đọc toàn bộ thay đổi được theo dõi và tệp mới. Phát hiện hai vấn đề quan trọng: cho phép quản trị viên bỏ qua phê duyệt và tag có thể trỏ tới commit khác sau thời gian chờ phê duyệt. Cả hai được tái hiện bằng kiểm thử thất bại rồi sửa; toàn bộ 14 kiểm thử Python đạt. Bước kiểm tra ban đầu xuất SHA, tên job phê duyệt hiển thị SHA đó và bước triển khai bắt buộc dùng đúng SHA. Trường can_admins_bypass thiếu hoặc bằng true đều bị từ chối. Vấn đề truy vấn repo riêng tư được xử lý bằng GitHub API có token đúng phạm vi. Tác giả đã kiểm tra ranh giới API/module, thông tin xác thực, dependency, cấu hình và toàn bộ diff. Không sửa nghiệp vụ. Người quản trị vẫn phải cấu hình môi trường production và migration database; thiếu bảo vệ hoặc quyền đọc thì workflow chặn. Không tuyên bố đã triển khai production thành công.
 
-## Publication
+## Commit, PR và CI
 
-- Tested code commit SHA: c22d951f0f4cba3fafe0c0d64f833e9612e06027 (supersedes a3c2ab0; post-commit workflow/Python tests, release tests under master default, hosted full CI PASS).
-- Evidence commit: separate follow-up; recorded in PR history.
-- Pull Request URL: https://github.com/duyaivy/FINZ/pull/75
-- Hosted code CI: [run 52103819026](https://github.com/duyaivy/FINZ/actions/runs/52103819026), c22d951f0f4cba3fafe0c0d64f833e9612e06027: PASS. API, Admin, Mobile, Docker, tooling and aggregate checks succeeded; release was skipped by PR event guard.
-- Original run [52103574921](https://github.com/duyaivy/FINZ/actions/runs/52103574921), a3c2ab0: tooling FAIL, API/Admin/Docker PASS, Mobile cancelled when fix was pushed; overall cancelled. Tooling log: `fatal: couldn't find remote ref HEAD`. Temporary bare Git remote inherited runner master default. Reproduced RED with GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=init.defaultBranch GIT_CONFIG_VALUE_0=master; explicit --initial-branch=main fixed it, 9/9 tests GREEN under that same override. No test was skipped or relaxed.
-- Evidence-head CI will be observed after this separate evidence commit and recorded in the PR body (avoids a self-referential report SHA).
+- SHA mã nguồn đã kiểm thử: `c22d951f0f4cba3fafe0c0d64f833e9612e06027`, thay thế a3c2ab0; bộ workflow/Python, kiểm thử phát hành với nhánh mặc định master và toàn bộ CI trên GitHub đều PASS.
+- Commit evidence được thực hiện riêng; xem lịch sử PR để biết SHA. Không ghi SHA của chính commit chứa báo cáo vào báo cáo đó.
+- PR: https://github.com/duyaivy/FINZ/pull/75
+- CI mã nguồn: [lượt 52103819026](https://github.com/duyaivy/FINZ/actions/runs/52103819026), SHA `c22d951f0f4cba3fafe0c0d64f833e9612e06027`: **PASS**. API, Admin, Mobile, Docker, tooling và kiểm tra tổng hợp đều thành công; release bị bỏ qua do sự kiện PR.
+- Lượt ban đầu [52103574921](https://github.com/duyaivy/FINZ/actions/runs/52103574921), a3c2ab0: tooling **FAIL**; API/Admin/Docker **PASS**; Mobile bị hủy khi đẩy bản sửa; toàn lượt bị hủy. Log lỗi: `fatal: couldn't find remote ref HEAD`. Bare remote tạm kế thừa nhánh mặc định master của runner. Đã tái hiện RED bằng `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=init.defaultBranch GIT_CONFIG_VALUE_0=master`; chỉ định `--initial-branch=main` sửa lỗi, 9/9 kiểm thử GREEN với cùng cấu hình đó. Không bỏ qua hoặc nới lỏng kiểm thử.
+- CI của bản evidence tiếng Anh: [lượt 52104593337](https://github.com/duyaivy/FINZ/actions/runs/52104593337), SHA `9b41182d3cafa604768562ef258c36d24cdabbc2`: **PASS**, cả 5 job và kiểm tra tổng hợp thành công; release được bỏ qua.
+- CI của commit bản dịch được ghi nhận trong mô tả PR sau khi push; không dùng kết quả CI cũ để khẳng định commit mới đã đạt.
 
+## Cập nhật bản dịch tiếng Việt
 
-## Limitations
+Theo yêu cầu tiếp theo, dịch báo cáo evidence và mô tả PR sang tiếng Việt. Thay đổi trong repository chỉ gồm báo cáo và graph được tái tạo; không sửa mã nguồn, cấu hình workflow hoặc kiểm thử. Giữ nguyên trạng thái PASS/FAIL/BLOCKED/NOT RUN, lệnh và SHA của các lần kiểm chứng đã diễn ra. Các kết quả trong bảng phía trên là lịch sử triển khai, không phải tuyên bố chạy lại toàn bộ kiểm thử ứng dụng tại local cho bản dịch. Kiểm tra tài liệu, workflow và graph cho lần cập nhật này được thực hiện trước commit; trạng thái CI mới được cập nhật trong PR.
 
-No remote release/deploy/production verification in this task. Branch protection and environment reviewer settings require administrator setup and an appropriate GitHub plan; files cannot enforce server-side settings. Production schema migrations must precede startup; profile intentionally validates. Admin tests/typecheck and separate API lint/integration/mobile integration suites remain unconfigured. Coolify administrators must freeze pin/config changes during approval/rollout; no dashboard-level lock is provided. Local Docker project finz74 retains its volume; no data deletion performed. Image base tags are versioned but not digest-pinned; builds can receive upstream security patches. Action major tags are not SHA-pinned.
+## Rủi ro và giới hạn còn lại
+
+Chưa kiểm chứng phát hành hoặc triển khai production thực tế. Người quản trị phải thiết lập branch protection và người phê duyệt môi trường, với gói GitHub phù hợp; tệp trong repo không tự áp đặt được cài đặt phía máy chủ. Production cần migration schema trước khi khởi động vì profile chủ đích dùng validate. Admin chưa có test/typecheck; chưa có bộ API lint/integration hoặc mobile integration riêng. Quản trị viên Coolify cần giữ nguyên commit đã ghim và cấu hình trong lúc phê duyệt/triển khai; workflow không khóa dashboard. Volume của dự án Docker local finz74 được giữ lại; không xóa dữ liệu. Base image dùng tag phiên bản, chưa ghim digest; build có thể nhận bản vá bảo mật upstream. Các Action dùng tag phiên bản major, chưa ghim SHA.

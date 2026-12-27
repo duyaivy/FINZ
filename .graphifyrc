@@ -1,0 +1,4 @@
+# Project query defaults. Build policy lives in .ai/GRAPHIFY.md.
+query_budget=4000
+query_depth=3
+viz_node_limit=0

@@ -1,0 +1,28 @@
+{
+  "graphify": {
+    "source": "https://github.com/Graphify-Labs/graphify",
+    "package": "graphifyy",
+    "verified_version": "0.9.126",
+    "upstream_docs_commit": "64c17f0f08cccbb0ac08a538d5879ddf136c4352",
+    "codex_skill": ".codex/skills/graphify/SKILL.md",
+    "codex_discovery_link": ".agents/skills/graphify",
+    "claude_skill": ".claude/skills/graphify/SKILL.md",
+    "generation": "local deterministic Python APIs only"
+  },
+  "superpowers": {
+    "source": "https://github.com/obra/superpowers",
+    "codex": {
+      "mechanism": "native Codex plugin marketplace from official upstream",
+      "marketplace": "superpowers-dev",
+      "source_ref": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "verified_version": "7.1.0"
+    },
+    "claude": {
+      "mechanism": "official Claude plugin marketplace; existing working installation retained",
+      "plugin": "superpowers@claude-plugins-official",
+      "verified_version": "7.0.2",
+      "scope": "project"
+    },
+    "required_skills": ["brainstorming", "writing-plans", "executing-plans", "test-driven-development", "systematic-debugging", "subagent-driven-development", "requesting-code-review", "receiving-code-review", "verification-before-completion"]
+  }
+}

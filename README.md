@@ -90,3 +90,10 @@ flutter test
 ## Git
 
 Không commit `.idea`, `node_modules`, `target`, `.dart_tool`, `local.properties`.
+
+## AI engineering workflow
+
+Codex CLI và Claude Code dùng chung quy trình Issue → Plan → Implement → Test →
+Review → PR → Evidence. Xem [.ai/SETUP.md](.ai/SETUP.md) để cài đặt và kiểm tra.
+Gán GitHub Issue cho chính mình, mở agent ở gốc FINZ, rồi gửi `Implement Issue #123`.
+Chính sách chung ở [AGENTS.md](AGENTS.md); agent không tự merge hoặc deploy.

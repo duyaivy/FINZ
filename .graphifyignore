@@ -1,0 +1,25 @@
+# Local artifacts, agent skill implementations, credentials and generated assets.
+.git/
+.ai/local/
+.ai/reports/
+.ai/templates/
+.ai/scripts/
+.ai/tests/
+.ai/third-party/
+.codex/
+.claude/
+.agents/
+graphify-out/
+node_modules/
+target/
+build/
+dist/
+.dart_tool/
+.env*
+*.log
+*.lock
+*.keystore
+*.jks
+*.pem
+*.key
+local.properties

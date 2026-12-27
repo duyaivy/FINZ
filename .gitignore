@@ -33,3 +33,20 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Local AI tooling, credentials and dependency caches
+.ai/local/
+.ai/tools/
+.ai/worktrees/
+.venv/
+.uv-cache/
+.claude/settings.local.json
+.codex/config.toml
+**/__pycache__/
+*.pyc
+
+# Graphify: share reviewed graph/report only; regenerate browser assets locally
+graphify-out/*
+!graphify-out/graph.json
+!graphify-out/GRAPH_REPORT.md
+!graphify-out/coverage.json

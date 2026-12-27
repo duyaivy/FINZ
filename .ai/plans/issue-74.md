@@ -8,12 +8,12 @@ Use the existing Java 21 Maven wrapper, Admin npm lock and Flutter 3.50.4/Dart 3
 Approaches: reuse established semantic-release with a locked private tooling package instead of maintaining a custom SemVer parser. Run release as a main-only job needing all CI jobs in the same workflow, avoiding privileged workflow_run processing of PR code. Deploy is manual-only, main-only, with a production environment and a runtime check that required reviewers are configured; no remote configuration/deployment in this Issue. Coolify builds the approved immutable tag; auto-deploy must be disabled. Production setup remains a human operation.
 
 ## Acceptance checklist
-- [ ] Valid Compose; API connects to PostgreSQL; database and API healthchecks; persistent volume.
-- [ ] PR open/synchronize and main push run API test/verify, Admin lint/build, Mobile analyze/format/test/build, Docker build/smoke, workflow tests.
-- [ ] Release depends on all checks, main push only; Conventional Commits/SemVer; no overwritten tags; notes trace commits.
-- [ ] Manual Coolify integration; secrets/environment instructions; approval preflight; no production invocation.
-- [ ] PR template with summary/Issue/scope/evidence/screenshots/config/risk/rollback/reviewer checklist.
-- [ ] Local/release/deploy docs and honest evidence; no secrets/business changes/merge/deploy.
+- [x] Valid Compose; API connects to PostgreSQL; database and API healthchecks; persistent volume.
+- [x] PR open/synchronize and main push run API test/verify, Admin lint/build, Mobile analyze/format/test/build, Docker build/smoke, workflow tests.
+- [x] Release depends on all checks, main push only; Conventional Commits/SemVer; no overwritten tags; notes trace commits.
+- [x] Manual Coolify integration; secrets/environment instructions; approval preflight; no production invocation.
+- [x] PR template with summary/Issue/scope/evidence/screenshots/config/risk/rollback/reviewer checklist.
+- [x] Local/release/deploy docs and honest evidence; no secrets/business changes/merge/deploy.
 
 ## Task 1: Docker and template
 Create apps/api/Dockerfile, .dockerignore, compose.yaml, .env.example, PostgreSQL profile/driver, .github/PULL_REQUEST_TEMPLATE.md and scripts/compose-smoke.sh. Validate config first; build/up --wait; assert actuator db UP and persistent data across restart. Tests/build baseline before edits. No destructive volume cleanup.
@@ -42,3 +42,5 @@ Docker Desktop initially stopped; start locally if supported. No configured Admi
 - Release expanded suite PASS 9/9: traceable notes, PR publication refusal and real temporary Git bare-remote dry runs verify initial/patch/minor/major versions, repeated existing tag head skips release and existing tag remains unchanged. No remote publication.
 
 - Hosted CI at a3c2ab0: API/Admin/Docker PASS; tooling FAIL due bare remote HEAD defaulting to master on runner. Reproduced locally with Git init.defaultBranch=master; fixed fixture with explicit --initial-branch=main, then 9/9 GREEN under the same override. This is fixture portability, not a release gate relaxation. Mobile pending at observation.
+
+- Task 1 complete: Docker/template; actual build/health/persistence PASS. Task 2 complete: all hosted app/Docker/tooling checks PASS at c22d951; main release intentionally NOT RUN. Task 3 complete: manual fail-closed Coolify config/docs/review; production rollout NOT RUN. Evidence follows separately; final-head CI observation belongs in PR body.

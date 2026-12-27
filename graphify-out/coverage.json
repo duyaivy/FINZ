@@ -1,7 +1,7 @@
 {
-  "generated_utc": "2026-12-27T11:47:00.786844+00:00",
+  "generated_utc": "2026-12-27T11:53:55.035253+00:00",
   "graphify_version": "0.9.126",
-  "base_commit": "a3c2ab0f1957002c840fa3c555a611bf774f32a8",
+  "base_commit": "c22d951f0f4cba3fafe0c0d64f833e9612e06027",
   "working_tree": "Source hashes describe the actual tree, including uncommitted setup docs",
   "mode": "deterministic AST + Markdown structure; no model/backend/API calls",
   "nodes": 529,
@@ -14,7 +14,7 @@
     ".ai/SETUP.md": "ff3d0f3efa3133f4ae862566212d57eee0fe81cda434f8e1b78e4bf675b9590c",
     ".ai/TESTING.md": "541ce57c35e9ff0435d7065b1749830147217553a55b2626fbe2179d4ce6fb50",
     ".ai/WORKFLOW.md": "550285218bb768d5b4a3132fa2478c311d35cc612c5a1f5edb503df4c8a72ba1",
-    ".ai/plans/issue-74.md": "158705991d5ac0688de64caf5206c6ef7d95406c75647e7df6577d2b92fc3a25",
+    ".ai/plans/issue-74.md": "ab9fc6a37798c05f4a01557efcc7c37b2893753395b939eee2c9d1362676e2c5",
     ".ai/plans/workflow-setup.md": "0e66e82a65399b488f0e7c2f6d36e73e5348554d648c6aff6dcbf9a63343247d",
     ".ai/prompts/implement-issue.md": "504df27eb42e41da1d4bcee3112bbb9840136de0dc23880c9359dd78e7643ca7",
     ".ai/prompts/validate-agent.md": "587c190bbcef8929b92603be527dd5344e13b770b7ac2bf12717aa8d21a5a96c",

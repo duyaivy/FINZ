@@ -3,14 +3,14 @@
 - Issue: https://github.com/duyaivy/FINZ/issues/74
 - Agent/date: Codex, 2026-12-27
 - Branch: ai/issue-74-infra-01-p1-docker-compose-ci-cd-semantic-release-v-coo (isolated worktree)
-- Overall: BLOCKED pending hosted CI/publication evidence. No production deployment or merge.
+- Overall: PASS for scoped implementation and code CI; production setup/rollout and main release NOT RUN. No production deployment or merge.
 
 ## Acceptance criteria
 
 | Criterion | Status | Evidence |
 | --- | --- | --- |
 | Compose valid; API/PostgreSQL health and persistence | PASS | Actual Docker build and smoke check exit 0; JDBC connection established; HTTP UP; row survived restart |
-| PR open/synchronize CI for API/Admin/Mobile/Docker | BLOCKED | Workflow implemented and actionlint passes; hosted PR run pending |
+| PR open/synchronize CI for API/Admin/Mobile/Docker | PASS | PR creation triggered run 52103574921; fix push retriggered run 52103819026, all five jobs + aggregate checks PASS |
 | Failed CI prevents release; only successful main commits | PASS | Release needs aggregate checks; aggregate rejects failures/skips/cancellation; main push only; local publication guard rejects PRs; hosted main release NOT RUN |
 | SemVer/no overwrite/traceable notes | PASS | 9 release tests, including real local Git fixture with existing tag/rerun/patch/minor/major and commit-linked notes; no remote tags created |
 | Coolify secrets/config/approval; no automatic production deployment | PASS | Manual-only main workflow, environment reviewer preflight, exact-SHA CI/pin checks and auto-deploy rejection; live setup/rollout NOT RUN |
@@ -27,7 +27,7 @@ Queries executed in the active worktree:
 - `graphify query "FinzApp main.dart" --graph graphify-out/graph.json --depth 1 --budget 800`: existing Flutter scaffold; format failure located in widget test.
 - Before initial source exploration: `graphify query "issue.py inspect run_gh GitHub workflow" --graph graphify-out/graph.json`.
 
-Actual sources inspected: docs/architecture.md, docs/modules.md, apps/api/pom.xml and application.yml, JUnit context/Modulith tests, apps/admin/package.json, apps/mobile/pubspec.yaml and widget test, existing runner/policies. Graph rebuilt locally using deterministic extraction only; integrity, source hashes and all FINZ scopes validated (79 files, 522 nodes/600 edges on the initial rebuild; final snapshot counts below).
+Actual sources inspected: docs/architecture.md, docs/modules.md, apps/api/pom.xml and application.yml, JUnit context/Modulith tests, apps/admin/package.json, apps/mobile/pubspec.yaml and widget test, existing runner/policies. Graph rebuilt locally using deterministic extraction only; integrity, source hashes and all FINZ scopes validated (79 files, 522 nodes/600 edges on the initial rebuild; final snapshot: 529 nodes / 609 edges).
 
 ## Plan and implementation
 
@@ -59,6 +59,7 @@ All commands below use the isolated repository root unless cwd specified. Raw lo
 | Actions syntax | PASS | /tmp/finz74-actionlint/actionlint -shellcheck= .github/workflows/*.yml | 0 | No errors; shellcheck integration not installed, bash syntax checked separately |
 | Admin unit/typecheck | NOT RUN | No configured scripts | — | npm package has lint/build only; unchanged app behavior |
 | Separate API lint/integration suite | NOT RUN | No configured separate suites | — | JUnit/H2 suite plus real Docker PostgreSQL smoke ran |
+| Hosted code CI | PASS | gh run view 52103819026 / PR75 | 0 | All five checks and aggregate success at c22d951; release skipped as designed |
 | Production configuration/approval/rollout | NOT RUN | Manual operator setup | — | No Coolify secrets/access provided or production trigger invoked |
 | Hosted main release | NOT RUN | main-only workflow | — | Never merge or publish main during Issue execution |
 | Graph regenerate/coverage | PASS | bash .ai/scripts/graph.sh | 0 | Initial 79 files/522 nodes/600 edges; integrity/current hashes/all scopes PASS; 5 upstream field repairs, zero dropped nodes/edges |
@@ -73,7 +74,7 @@ All commands below use the isolated repository root unless cwd specified. Raw lo
 - tools/release/package.json, package-lock.json, release.config.mjs, release.mjs, release.test.mjs: locked SemVer engine, executable and tests.
 - apps/mobile/test/widget_test.dart: formatting required by existing check only.
 - README.md, docs/architecture.md, docs/development-and-release.md, .ai/plans/issue-74.md, this report: operating/review evidence.
-- graphify-out/graph.json, GRAPH_REPORT.md, coverage.json: deterministic local snapshot (pending).
+- graphify-out/graph.json, GRAPH_REPORT.md, coverage.json: deterministic local snapshot (reviewed snapshot).
 
 ## Review
 
@@ -81,10 +82,13 @@ Independent reviewer inspected all tracked/untracked changes. Two Important find
 
 ## Publication
 
-- Tested code commit SHA: a3c2ab0f1957002c840fa3c555a611bf774f32a8 (superseded by portability fix; replacement SHA will be recorded in the evidence commit)
+- Tested code commit SHA: c22d951f0f4cba3fafe0c0d64f833e9612e06027 (supersedes a3c2ab0; post-commit workflow/Python tests, release tests under master default, hosted full CI PASS).
 - Evidence commit: separate follow-up; recorded in PR history.
 - Pull Request URL: https://github.com/duyaivy/FINZ/pull/75
-- Hosted CI / observed SHA: [run 52103574921](https://github.com/duyaivy/FINZ/actions/runs/52103574921), a3c2ab0f1957002c840fa3c555a611bf774f32a8: API/Admin/Docker PASS, tooling FAIL, Mobile pending at observation. Tooling failure root cause: temporary bare Git remote inherited runner master default, so fetch failed with remote ref HEAD missing. Reproduced RED using GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=init.defaultBranch GIT_CONFIG_VALUE_0=master; fixture now explicitly initializes main. Replacement code CI pending.
+- Hosted code CI: [run 52103819026](https://github.com/duyaivy/FINZ/actions/runs/52103819026), c22d951f0f4cba3fafe0c0d64f833e9612e06027: PASS. API, Admin, Mobile, Docker, tooling and aggregate checks succeeded; release was skipped by PR event guard.
+- Original run [52103574921](https://github.com/duyaivy/FINZ/actions/runs/52103574921), a3c2ab0: tooling FAIL, API/Admin/Docker PASS, Mobile cancelled when fix was pushed; overall cancelled. Tooling log: `fatal: couldn't find remote ref HEAD`. Temporary bare Git remote inherited runner master default. Reproduced RED with GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=init.defaultBranch GIT_CONFIG_VALUE_0=master; explicit --initial-branch=main fixed it, 9/9 tests GREEN under that same override. No test was skipped or relaxed.
+- Evidence-head CI will be observed after this separate evidence commit and recorded in the PR body (avoids a self-referential report SHA).
+
 
 ## Limitations
 

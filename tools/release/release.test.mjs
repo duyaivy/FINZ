@@ -62,7 +62,7 @@ test('real Git dry-run computes SemVer and leaves an existing tag unchanged on r
   const cwd = join(temp, 'work');
   const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   try {
-    execFileSync('git', ['init', '--bare', remote], { stdio: 'ignore' });
+    execFileSync('git', ['init', '--bare', '--initial-branch=main', remote], { stdio: 'ignore' });
     execFileSync('git', ['clone', remote, cwd], { stdio: 'ignore' });
     git('checkout', '-b', 'main');
     git('config', 'user.name', 'FINZ release test');

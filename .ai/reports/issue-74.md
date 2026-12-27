@@ -81,10 +81,10 @@ Independent reviewer inspected all tracked/untracked changes. Two Important find
 
 ## Publication
 
-- Tested code commit SHA: NOT RUN
+- Tested code commit SHA: a3c2ab0f1957002c840fa3c555a611bf774f32a8 (superseded by portability fix; replacement SHA will be recorded in the evidence commit)
 - Evidence commit: separate follow-up; recorded in PR history.
-- Pull Request URL: NOT RUN
-- Hosted CI / observed SHA: NOT RUN
+- Pull Request URL: https://github.com/duyaivy/FINZ/pull/75
+- Hosted CI / observed SHA: [run 52103574921](https://github.com/duyaivy/FINZ/actions/runs/52103574921), a3c2ab0f1957002c840fa3c555a611bf774f32a8: API/Admin/Docker PASS, tooling FAIL, Mobile pending at observation. Tooling failure root cause: temporary bare Git remote inherited runner master default, so fetch failed with remote ref HEAD missing. Reproduced RED using GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=init.defaultBranch GIT_CONFIG_VALUE_0=master; fixture now explicitly initializes main. Replacement code CI pending.
 
 ## Limitations
 

@@ -97,3 +97,8 @@ Codex CLI và Claude Code dùng chung quy trình Issue → Plan → Implement �
 Review → PR → Evidence. Xem [.ai/SETUP.md](.ai/SETUP.md) để cài đặt và kiểm tra.
 Gán GitHub Issue cho chính mình, mở agent ở gốc FINZ, rồi gửi `Implement Issue #123`.
 Chính sách chung ở [AGENTS.md](AGENTS.md); agent không tự merge hoặc deploy.
+
+## Docker, CI, release và Coolify
+
+Xem [hướng dẫn phát triển và phát hành](docs/development-and-release.md) cho PostgreSQL local,
+CI ba ứng dụng, Semantic Version release và deploy production có approval.

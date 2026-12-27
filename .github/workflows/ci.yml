@@ -1,0 +1,146 @@
+name: CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: apps/api/pom.xml
+      - run: bash .ai/scripts/check.sh api
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          include-hidden-files: true
+          name: api-evidence
+          path: |
+            .ai/local/checks/
+            apps/api/target/surefire-reports/
+  admin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/admin/package-lock.json
+      - run: bash .ai/scripts/check.sh admin
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          include-hidden-files: true
+          name: admin-evidence
+          path: .ai/local/checks/
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+          channel: stable
+          cache: true
+      - run: bash .ai/scripts/check.sh mobile
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          include-hidden-files: true
+          name: mobile-evidence
+          path: .ai/local/checks/
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      POSTGRES_PASSWORD: ci-ephemeral-database
+      COMPOSE_PROJECT_NAME: finz-ci
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/compose-smoke.sh
+      - name: Container diagnostics
+        if: failure()
+        run: docker compose ps && docker compose logs --tail 150
+      - name: Stop isolated CI containers
+        if: always()
+        run: docker compose down
+  tooling:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26.13.0'
+          cache: npm
+          cache-dependency-path: tools/release/package-lock.json
+      - run: bash .ai/scripts/check.sh workflow
+      - run: npm ci --ignore-scripts && npm test
+        working-directory: tools/release
+      - run: bash -n scripts/compose-smoke.sh
+  checks:
+    if: always()
+    needs: [api, admin, mobile, docker, tooling]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every check to succeed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          results = json.loads(os.environ['RESULTS'])
+          assert all(job['result'] == 'success' for job in results.values()), results
+          PY
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [checks]
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: release-main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26.13.0'
+          cache: npm
+          cache-dependency-path: tools/release/package-lock.json
+      - name: Refuse superseded main commits
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          remote_sha=$(gh api repos/duyaivy/FINZ/git/ref/heads/main --jq .object.sha)
+          test "$remote_sha" = "$GITHUB_SHA"
+      - run: npm ci --ignore-scripts
+        working-directory: tools/release
+      - run: npm run release
+        working-directory: tools/release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

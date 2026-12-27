@@ -29,4 +29,4 @@ Quy ước module:
 | Admin | 5173 |
 | H2 console | http://localhost:8080/h2-console |
 
-Local đang dùng H2 in-memory. Khi chuyển PostgreSQL, chỉ đổi cấu hình datasource.
+Chạy Java trực tiếp dùng H2 in-memory. Docker Compose local dùng PostgreSQL và profile `postgres`; xem [hướng dẫn môi trường](development-and-release.md).

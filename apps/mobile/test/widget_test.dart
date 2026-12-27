@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:finz_mobile/main.dart';
 
 void main() {
-  testWidgets('Home page shows FinZ learner shell', (WidgetTester tester) async {
+  testWidgets('Home page shows FinZ learner shell', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(const FinzApp());
 
     expect(find.text('FinZ'), findsWidgets);

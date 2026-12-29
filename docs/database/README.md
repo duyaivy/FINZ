@@ -1,0 +1,24 @@
+# PostgreSQL schema
+
+`finz_v2.0.0.sql` is the reference SQL supplied by the developer for issues #2, #5 and #6 on 2026-12-29. It supersedes the issue's missing DBML v4 input for this implementation. It contains 24 business tables. The original supplied file remains untouched in the developer's checkout.
+
+Flyway applies `V1__supplied_finz_schema.sql` byte-for-byte from that reference. V2 adds identity integrity constraints and lookup indexes. V3 creates the infrastructure table required by the existing Spring Modulith JPA event registry. There are still 24 business tables; `event_publication` and `flyway_schema_history` are infrastructure.
+
+The normal application uses PostgreSQL and `ddl-auto: validate`. Hibernate never creates or updates the schema. Flyway validates checksums at startup and applies pending migrations. Restarting is safe. Never edit an applied migration: add a new version. Baseline-on-migrate and Flyway clean are not enabled. For an existing nonempty database without Flyway history, reconcile and back it up before a human plans migration; do not enable automatic baselining to bypass validation.
+
+For local Compose, copy `.env.example` to ignored `.env`, choose a database password and generate `JWT_SECRET` with `openssl rand -base64 48`. Start with `docker compose up --build --wait`. Configure SMTP separately as described in [Auth](../api/auth.md). Existing persistent Compose volumes from the H2/bootstrap era may contain incompatible tables: use a new isolated Compose project and fresh volume for this baseline. Never delete existing data automatically.
+
+For direct Maven startup, set `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `JWT_SECRET`, and SMTP settings, then run `JAVA_HOME=<Java-21-home> bash mvnw spring-boot:run` from `apps/api`. The test profile is separate; it uses only an explicitly designated PostgreSQL test database, never H2.
+
+Optional public demo content is enabled with `SPRING_PROFILES_ACTIVE=postgres,demo`. The demo runner executes idempotent inserts in a transaction and never seeds credentials. Do not enable this profile in production. Optional admin provisioning is described in the Auth document.
+
+Run tests with a dedicated disposable database:
+
+```sh
+docker run -d --name finz-auth-test \
+  -e POSTGRES_DB=finz_test -e POSTGRES_USER=finz_test -e POSTGRES_PASSWORD=test-only \
+  -p 127.0.0.1:55432:5432 postgres:17-alpine
+bash .ai/scripts/check.sh api
+```
+
+Tests truncate users and cascade through dependent records. Use only disposable databases. To use a different test server, set `TEST_DATABASE_URL`, `TEST_DATABASE_USERNAME`, `TEST_DATABASE_PASSWORD`. CI supplies a PostgreSQL 17 service. Schema tests exercise PostgreSQL UUIDs, uniqueness, foreign keys, JSONB, timezone conversion and repeated Flyway validation/migration. They do not infer PostgreSQL constraints from an emulation.

@@ -29,7 +29,7 @@ case "$area" in
     cd apps/api || exit 1
     check test bash mvnw -B test
     check verify bash mvnw -B verify
-    echo 'NOT RUN: separate lint and integration suites are not configured in the current POM'
+    echo 'NOT RUN: separate API lint is not configured; PostgreSQL/HTTP integration tests run in the test lifecycle'
     ;;
   admin)
     cd apps/admin || exit 1

@@ -1,40 +1,42 @@
-## Summary
+<!-- Viết tiêu đề và toàn bộ nội dung PR bằng tiếng Việt. Giữ tiền tố Conventional Commits trong tiêu đề, Closes #, lệnh, đường dẫn, định danh, SHA, log nguyên văn và PASS/FAIL/BLOCKED/NOT RUN. Commit message vẫn bằng tiếng Anh. -->
 
-<!-- What changed and why? -->
+## Tóm tắt
 
-## Linked issue
+<!-- Thay đổi gì, giải quyết vấn đề nào và vì sao? -->
+
+## Issue liên quan
 
 Closes #
 
-## Scope
+## Phạm vi
 
-<!-- Affected apps/modules; intentional exclusions. -->
+<!-- Ứng dụng/module bị ảnh hưởng và các phần ngoài phạm vi. -->
 
-## Test evidence
+## Bằng chứng kiểm thử
 
-| Command / environment | Result (PASS/FAIL/BLOCKED/NOT RUN) | Evidence |
+| Lệnh / môi trường | Kết quả (PASS/FAIL/BLOCKED/NOT RUN) | Bằng chứng |
 | --- | --- | --- |
 | | | |
 
-Evidence report: <!-- Link .ai/reports/issue-N.md when using the AI workflow. -->
+Báo cáo bằng chứng: <!-- Liên kết .ai/reports/issue-N.md khi dùng AI workflow. -->
 
-## Screenshots
+## Ảnh chụp màn hình
 
-<!-- UI changes only; otherwise N/A. -->
+<!-- Thay đổi giao diện: đính kèm ảnh. Không thay đổi giao diện: ghi Không áp dụng. -->
 
-## Migration and configuration
+## Migration và cấu hình
 
-<!-- Database/config/secrets names; never paste secret values. -->
+<!-- Thay đổi database/cấu hình; chỉ ghi tên biến secret, không ghi giá trị. -->
 
-## Risk and rollback
+## Rủi ro và phương án khôi phục
 
-<!-- Failure modes and concrete rollback steps. -->
+<!-- Các tình huống lỗi và bước khôi phục cụ thể. -->
 
-## Reviewer checklist
+## Danh sách kiểm tra dành cho người review
 
-- [ ] Acceptance criteria and scope reviewed
-- [ ] Tests and actual evidence reviewed; missing checks explicit
-- [ ] Module boundaries and API compatibility preserved
-- [ ] Security, secrets and configuration reviewed
-- [ ] Migration and rollback reviewed
-- [ ] No production deployment or merge performed by the agent
+- [ ] Đã kiểm tra tiêu chí nghiệm thu và phạm vi
+- [ ] Đã kiểm tra bằng chứng thực tế; ghi rõ các check còn thiếu
+- [ ] Giữ đúng ranh giới module và tính tương thích API
+- [ ] Đã kiểm tra bảo mật, secret và cấu hình
+- [ ] Đã kiểm tra migration và phương án khôi phục
+- [ ] Agent không merge hoặc triển khai production

@@ -23,9 +23,17 @@ status labels PASS, FAIL, BLOCKED and NOT RUN unchanged. Evidence copied into th
 PR body must remain Vietnamese. Do not translate unrelated code/docs or rewrite
 historical results as part of this language preference.
 
-Commit subjects/bodies and PR titles remain English under GIT_POLICY.md, including
-commits whose only change is a Vietnamese evidence report. For example:
-`docs(ai): record issue 123 evidence`.
+Write the entire PR title and body in Vietnamese, including headings, summary,
+scope, validation, migration/configuration, risks, reviewer checklist and evidence.
+Keep the Conventional Commits prefix (`feat`, `fix`, `docs`, scope) in the PR title;
+preserve exact commands, paths, identifiers, source titles, SHA values, verbatim logs,
+`Closes #123`, and PASS/FAIL/BLOCKED/NOT RUN labels. Use the Vietnamese
+`.github/PULL_REQUEST_TEMPLATE.md` for both `gh pr create` and `gh pr edit`.
+
+Commit subjects/bodies remain English under GIT_POLICY.md, including commits whose
+only change is Vietnamese documentation. Example: `docs(ai): record issue 123 evidence`.
+A human squash merge must use an English Conventional Commit subject separately;
+this does not authorize an agent to merge or rewrite existing history.
 
 ## Commit / PR sequencing without a circular SHA
 

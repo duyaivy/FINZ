@@ -26,7 +26,7 @@ Backend là **một** ứng dụng Spring Boot. Bên trong chia module:
 - `admin` — API cho web quản trị
 - `shared` — cấu hình và kiểu dùng chung
 
-Mỗi module có `api`, `domain`, `infra`. Hiện `api` mới có health check; `domain` và `infra` đang để sẵn cho phần nghiệp vụ.
+Các module giữ health check. Identity đã có đăng ký, xác thực email và quản lý phiên JWT/refresh; chi tiết ở [Auth API](docs/api/auth.md).
 
 ## Yêu cầu máy
 
@@ -40,6 +40,8 @@ Mỗi module có `api`, `domain`, `infra`. Hiện `api` mới có health check; 
 
 Mở 3 terminal tại thư mục gốc repo. Chạy backend trước, rồi admin và mobile.
 
+Backend cần PostgreSQL, datasource password, `JWT_SECRET` và cấu hình SMTP. Xem [hướng dẫn database](docs/database/README.md) để chạy Compose hoặc cấu hình biến môi trường trước khi khởi động.
+
 Backend:
 
 ```powershell
@@ -48,8 +50,7 @@ cd apps/api
 ```
 
 - API: http://localhost:8080/api/health
-- H2 console: http://localhost:8080/h2-console
-- JDBC URL: `jdbc:h2:mem:finz`
+- PostgreSQL schema được khởi tạo qua Flyway; Hibernate chỉ validate. Không còn H2 console.
 
 Admin, cần API đang chạy:
 
@@ -73,11 +74,11 @@ Khi chạy Android emulator, API của máy host là `http://10.0.2.2:8080`.
 
 ## Kiểm tra nhanh
 
-Chạy từng khối trong terminal riêng, hoặc chạy tuần tự như dưới đây từ thư mục gốc:
+Chuẩn bị PostgreSQL test dùng riêng theo [hướng dẫn database](docs/database/README.md); test profile dùng cổng 55432 và có thao tác xóa dữ liệu test. Chạy từng khối trong terminal riêng, hoặc chạy tuần tự như dưới đây từ thư mục gốc:
 
 ```powershell
 cd apps/api
-.\mvnw.cmd test
+.\mvnw.cmd test -Dspring.profiles.active=test
 
 cd ../admin
 npm install

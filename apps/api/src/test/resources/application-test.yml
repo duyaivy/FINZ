@@ -1,0 +1,8 @@
+spring:
+  datasource:
+    url: ${TEST_DATABASE_URL:jdbc:postgresql://localhost:55432/finz_test}
+    username: ${TEST_DATABASE_USERNAME:finz_test}
+    password: ${TEST_DATABASE_PASSWORD:test-only}
+finz:
+  auth:
+    jwt-secret: test-only-secret-with-at-least-32-bytes-do-not-use-in-production

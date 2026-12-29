@@ -4,6 +4,13 @@ Official source: https://github.com/Graphify-Labs/graphify
 Audited CLI: graphifyy 0.9.126 in its existing uv Python 3.12 environment. Do not run
 it under the system Python 3.15, which is outside the documented supported range.
 
+SQL schema/migration extraction requires the local optional parser `tree-sitter-sql`
+(verified version 0.3.13). Install it in Graphify's existing uv Python environment,
+not system Python: `uv pip install --python <Graphify-Python> tree-sitter-sql==0.3.13`.
+Resolve `<Graphify-Python>` from the installed `graphify` entry point's shebang.
+A missing parser must be reported/fixed; do not silently omit SQL or enable a hosted
+semantic backend to work around it.
+
 Run `bash .ai/scripts/graph.sh` at the FINZ root. This small adapter uses the official
 Graphify deterministic `detect`, `extract`, `build_from_json`, `cluster`, and `to_json`
 Python APIs, then official `cluster-only --no-label` and export/diagnose commands.

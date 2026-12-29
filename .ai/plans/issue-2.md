@@ -54,5 +54,5 @@ SMTP failure and enumeration; cookie/CSRF assumptions and client storage; secret
 ## Closing checks
 - [x] Full API test + verify via .ai/scripts/check.sh api; admin lint/build and mobile checks as available.
 - [x] Deterministic graph rebuild/validation and diff review; fresh reviewer; fix material findings with tests.
-- [ ] Reports per issue with exact evidence; reviewed commits; verify coordinator ownership before push.
-- [ ] One PR closes #2/#5/#6; inspect code-head and evidence-head CI; no merge/deploy.
+- [x] Reports per issue with exact evidence; reviewed commits; verify coordinator ownership before push.
+- [x] One PR closes #2/#5/#6; inspect code-head and evidence-head CI; no merge/deploy.

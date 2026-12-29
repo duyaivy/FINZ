@@ -4,7 +4,7 @@
 - Agent / ngày: Codex / 2026-12-29
 - Nhánh: `ai/issue-2-be-01-p0-sprint-1-postgresql-flyway-v-schema-mvp`
 - Worktree: `.ai/worktrees/ai-issue-2-be-01-p0-sprint-1-postgresql-flyway-v-schema-mvp`
-- Kết quả tổng thể: BLOCKED — implementation/local checks PASS; publication/CI chưa được quan sát khi draft này được commit.
+- Kết quả tổng thể: PASS — implementation, local checks và CI của code commit đã hoàn tất. Quan sát CI của evidence-head cuối cùng được ghi trong PR body theo REPORTING.md.
 - Developer đã yêu cầu một nhánh cho cả #2/#5/#6; coordinator lock #2 và companion locks #5/#6 cùng worktree, không phát sinh nhánh riêng.
 
 ## Tiêu chí nghiệm thu
@@ -66,9 +66,10 @@ Identity dùng JDBC/transaction nội bộ, Spring Security/Nimbus JWT và Sprin
 | Workflow | PASS | `bash .ai/scripts/check.sh workflow`, gốc worktree | 0 | 14 Python tests OK; shell syntax; diff whitespace |
 | Docker/PostgreSQL smoke | PASS | `COMPOSE_PROJECT_NAME=finz-auth-smoke API_PORT=18081 bash scripts/compose-smoke.sh`, gốc worktree, với env test riêng | 0 | **PASS: API/database healthy; PostgreSQL data survives restart** |
 | Graphify | PASS | `bash .ai/scripts/graph.sh`, gốc worktree | 0 | AST + Markdown + SQL local; không model/upload; graph integrity/current hashes/all scopes passed |
+| Local SMTP end-to-end | PASS | `python3 /tmp/finz-smtp-smoke.py`, worktree, API Compose project riêng | 0 | **PASS: real JavaMailSender -> local SMTP acceptance -> email verification -> login -> me -> refresh -> logout; no secrets printed** |
 | External SMTP inbox | NOT RUN | Không có credential provider thật | — | Test thay transport mail bằng fake in-process; không suy diễn đã gửi đến inbox |
 
-Raw logs chỉ giữ local trong `.ai/local/checks`; bảng này chứa trích đoạn đã review để không phụ thuộc vào file ignored của máy agent. Hosted CI links được bổ sung sau khi tạo PR.
+Raw logs chỉ giữ local trong `.ai/local/checks`; bảng này chứa trích đoạn đã review để không phụ thuộc vào file ignored của máy agent. Hosted CI links và đúng SHA đã quan sát được ghi bên dưới.
 
 ## Review và sửa lỗi
 
@@ -78,11 +79,13 @@ Quyết định còn cần lưu ý: `auth_version` kiểm tra access; password r
 
 ## Commit, PR và CI
 
-- SHA commit mã nguồn đã kiểm thử: NOT RUN — bổ sung ở evidence commit riêng.
-- URL Pull Request: NOT RUN — bổ sung sau publication.
-- CI: NOT RUN — chưa tạo PR khi draft được viết.
+- SHA commit mã nguồn đã kiểm thử: `72255f3f10f7e32b42e9d48aac6d83a9e8f079de`; `JAVA_HOME=<Java21> bash mvnw -o -B verify` trong `apps/api`, exit 0, Tests run: 26, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS.
+- URL Pull Request: https://github.com/duyaivy/FINZ/pull/76
+- CI code-head: PASS — https://github.com/duyaivy/FINZ/actions/runs/52544082554, SHA `72255f3f10f7e32b42e9d48aac6d83a9e8f079de`, conclusion success; [admin](https://github.com/duyaivy/FINZ/actions/runs/52544082554/job/162569115563) PASS; [mobile](https://github.com/duyaivy/FINZ/actions/runs/52544082554/job/162569115961) PASS; [tooling](https://github.com/duyaivy/FINZ/actions/runs/52544082554/job/162569115971) PASS; [docker](https://github.com/duyaivy/FINZ/actions/runs/52544082554/job/162569116062) PASS; [api](https://github.com/duyaivy/FINZ/actions/runs/52544082554/job/162569116156) PASS; [checks](https://github.com/duyaivy/FINZ/actions/runs/52544082554/job/162571297677) PASS. Release NOT RUN (job skipped đúng điều kiện chỉ main push); không merge/deploy. CI evidence-head cuối ghi trong PR body, không tự chèn SHA của enclosing evidence commit.
 - Evidence commit: xem lịch sử PR; không ghi SHA của chính commit chứa báo cáo.
 
 ## Rủi ro và giới hạn còn lại
 
-External SMTP inbox delivery NOT RUN; cần provider/auth/TLS thật. Synchronous SMTP còn timing/outbox limitation như trên. Gateway IP/global rate limits và retention cleanup ngoài phạm vi; resend account limits đã có. Web/Mobile Auth screens, broader Learning/Quiz OpenAPI #7, password reset #14, production provisioning và deployment ngoài phạm vi. Không merge/deploy; file SQL gốc untracked tại checkout chính được giữ nguyên. Báo cáo không coi absent checks là PASS.
+Local SMTP end-to-end PASS: test listener chỉ bind loopback, API container dùng JavaMailSender thực, nhận thư, lấy verification token trong memory rồi verify/login/me/refresh/logout và xác nhận bearer sau logout trả 401; không in credential/token. External SMTP inbox delivery NOT RUN; cần provider/auth/TLS thật. Synchronous SMTP còn timing/outbox limitation như trên. Gateway IP/global rate limits và retention cleanup ngoài phạm vi; resend account limits đã có. Web/Mobile Auth screens, broader Learning/Quiz OpenAPI #7, password reset #14, production provisioning và deployment ngoài phạm vi. Không merge/deploy; file SQL gốc untracked tại checkout chính được giữ nguyên. Báo cáo không coi absent checks là PASS.
+
+Cảnh báo CI không chặn: các action v4 hiện hữu báo Node runtime/setup-java deprecation; không nâng action/dependency ngoài phạm vi ba issue.

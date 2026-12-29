@@ -9,4 +9,5 @@ Thiết kế: `/verify-email` nhận bắt buộc token + password theo cùng qu
 - [x] RED: password thiếu/yếu/quá 72 byte không consume token; duplicate/replay không đổi verified credentials; verify đồng thời chỉ chốt một password.
 - [x] GREEN: cập nhật DTO, controller, service và các request test hiện hữu cho contract mới.
 - [x] Cập nhật docs và API examples; kiểm tra client call sites, review scope, API test/verify và graph local.
-- [ ] Commit code, test đúng SHA, push; cập nhật report/evidence, reply đúng thread bằng tiếng Việt, theo dõi final-head CI. Không merge/deploy.
+- [x] Commit code 31363b9, test đúng SHA 31/31 + verify, push; cập nhật report/evidence, reply đúng thread bằng tiếng Việt. CI code-head PASS.
+- Quan sát CI evidence-head cuối: ghi trong PR body theo REPORTING.md; giữ lock đến khi hoàn tất. Không merge/deploy.

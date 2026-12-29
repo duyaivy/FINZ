@@ -2,7 +2,7 @@
 
 `finz_v2.0.0.sql` is the reference SQL supplied by the developer for issues #2, #5 and #6 on 2026-12-29. It supersedes the issue's missing DBML v4 input for this implementation. It contains 24 business tables. The original supplied file remains untouched in the developer's checkout.
 
-Flyway applies `V1__supplied_finz_schema.sql` byte-for-byte from that reference. V2 adds identity integrity constraints and lookup indexes. V3 creates the infrastructure table required by the existing Spring Modulith JPA event registry. There are still 24 business tables; `event_publication` and `flyway_schema_history` are infrastructure.
+Flyway applies `V1__supplied_finz_schema.sql` byte-for-byte from that reference. V2 adds identity integrity constraints and lookup indexes. V3 creates the infrastructure table required by the existing Spring Modulith JPA event registry. V4 adds failed_attempts (0–5) to auth_challenges for purpose-bound password reset attempt limits. There are still 24 business tables; `event_publication` and `flyway_schema_history` are infrastructure.
 
 The normal application uses PostgreSQL and `ddl-auto: validate`. Hibernate never creates or updates the schema. Flyway validates checksums at startup and applies pending migrations. Restarting is safe. Never edit an applied migration: add a new version. Baseline-on-migrate and Flyway clean are not enabled. For an existing nonempty database without Flyway history, reconcile and back it up before a human plans migration; do not enable automatic baselining to bypass validation.
 

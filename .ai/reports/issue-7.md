@@ -45,9 +45,9 @@ Các lỗi trung gian đã giải quyết: filter bị Modulith proxy làm init 
 
 ## Commit, PR và CI
 
-- SHA mã nguồn đã kiểm thử: NOT RUN — điền trong evidence commit sau code commit.
-- PR: NOT RUN — chưa xuất bản tại thời điểm draft.
-- CI: NOT RUN — chưa xuất bản tại thời điểm draft.
+- SHA mã nguồn đã kiểm thử: eeb71aba09163319af64ffed2d6157ecac068232 (nội dung source khớp full suite 37 tests trước commit).
+- PR: https://github.com/duyaivy/FINZ/pull/77 (draft chờ BA/FE/MB).
+- CI mã nguồn: PASS — https://github.com/duyaivy/FINZ/actions/runs/52563275072 trên SHA eeb71aba09163319af64ffed2d6157ecac068232; api/admin/mobile/docker/tooling/checks SUCCESS. release SKIPPED đúng điều kiện PR, không deploy. CI evidence-head sẽ được ghi ở PR body sau khi push commit báo cáo.
 
 ## Rủi ro và giới hạn
 

@@ -11,6 +11,10 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
 class AuthErrors {
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    ResponseEntity<?> forbidden(Exception e) { return error(403,"FORBIDDEN"); }
+    @ExceptionHandler(org.springframework.security.core.AuthenticationException.class)
+    ResponseEntity<?> unauthorized(Exception e) { return error(401,"INVALID_CREDENTIALS"); }
     @ExceptionHandler(AuthFailure.class) ResponseEntity<?> auth(AuthFailure e) { return error(e.status(),e.code()); }
     @ExceptionHandler({MethodArgumentNotValidException.class,HttpMessageNotReadableException.class})
     ResponseEntity<?> invalid(Exception e) { return error(400,"INVALID_REQUEST"); }

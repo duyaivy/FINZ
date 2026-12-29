@@ -2,11 +2,11 @@
 
 ## Local development
 
-Keep existing direct Java/H2 development as described in README. To use PostgreSQL:
+Both direct Java startup and Compose use PostgreSQL/Flyway; see [database setup](database/README.md) and [Auth configuration](api/auth.md). For Compose:
 
 ```sh
 cp .env.example .env
-# Edit POSTGRES_PASSWORD; .env stays ignored.
+# Edit POSTGRES_PASSWORD and generate JWT_SECRET; .env stays ignored.
 docker compose config --quiet
 docker compose up --build --wait
 curl --fail http://localhost:8080/actuator/health
@@ -21,13 +21,9 @@ existing PostgreSQL user's password; changing .env alone does not alter initiali
 
 The multistage image builds with Java 21 and runs a JRE as UID 10001. Build context is
 apps/api. Container defaults to postgres profile, requires datasource credentials,
-disables H2 console and exposes only health/info actuator endpoints with no details.
+has no H2 dependency and exposes only health/info actuator endpoints with no details.
 Actuator includes JDBC database health; /api/health is a static module overview.
-Compose waits for PostgreSQL then the image's HTTP healthcheck. Compose alone enables
-Hibernate schema update to bootstrap local Modulith event tables. The postgres profile
-uses validate by default: provision production schema through reviewed migrations
-before deployment; do not set update in production. Migration ownership is separate
-from this infrastructure Issue and broader QA #69.
+Compose waits for PostgreSQL then the image's HTTP healthcheck. Flyway applies the reviewed 24-table baseline, identity constraints and Modulith infrastructure migration before Hibernate validates it. Do not enable Hibernate update. Review migrations, existing-schema compatibility, database permissions and backups before production startup. Mail health is opt-in (`MAIL_HEALTH_ENABLED`); configure SMTP separately for verification mail.
 
 Run smoke checks against a disposable **isolated project** (the script writes/drops
 an infra_smoke table and restarts PostgreSQL; never run against a shared database):
@@ -52,9 +48,7 @@ CI uploads runner logs (including hidden .ai/local paths) for app checks. The ag
 Configure branch protection to require `checks`, reviews, and prohibit direct/force
 pushes. Workflow files alone do not configure repository branch protection.
 
-There are currently no Admin test/typecheck scripts, no separate API lint/integration
-suite, and no mobile integration_test suite. Their absence is explicit, not PASS.
-Docker smoke is a real PostgreSQL integration check, separate from the H2 JUnit suite.
+There are currently no Admin test/typecheck scripts, no separate API lint plugin, and no mobile integration_test suite. Their absence is explicit, not PASS. API JUnit tests include real PostgreSQL schema/HTTP Auth checks and require a disposable database; CI supplies it. Docker smoke additionally checks container startup and database persistence.
 Issue #69 retains future business regression, resilience and performance QA scope.
 
 Release runs only for a main push after `checks` succeeds. PR jobs receive read-only
@@ -101,9 +95,7 @@ available once merged to main. Before using it:
    production app at the local Compose database.
 3. Set runtime SPRING_PROFILES_ACTIVE=postgres, SPRING_DATASOURCE_URL (private JDBC URL),
    SPRING_DATASOURCE_USERNAME and SPRING_DATASOURCE_PASSWORD in Coolify's secret store.
-   Provision reviewed schema migrations first; validation intentionally rejects a fresh
-   uninitialized production database. Configure FINZ_CORS_ALLOWED_ORIGINS for the real
-   admin origin. Do not expose H2 or Modulith management endpoints in production.
+   Also configure JWT_SECRET, authenticated SMTP settings and CORS_ALLOWED_ORIGINS for the real admin origin; see [Auth](api/auth.md). Flyway applies pending reviewed migrations before Hibernate validation; back up/reconcile existing schema first. Never expose Modulith management endpoints in production.
 4. Enable Coolify API access. Create a resource-scoped token with **read + deploy**
    permissions (read validates the pinned application configuration; no write required).
    In the GitHub **production environment secrets**, set COOLIFY_URL to the HTTPS API

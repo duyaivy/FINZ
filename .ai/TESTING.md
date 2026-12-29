@@ -9,7 +9,7 @@ Do not treat a zero runner exit as proof that absent checks exist.
 
 | Area | Commands currently discovered | Coverage / gaps |
 | --- | --- | --- |
-| API | `bash mvnw -B test`; `bash mvnw -B verify` in apps/api | JUnit context test and `ModularityTests.verifiesModularStructure`; verify builds JAR and runs configured lifecycle. No separate lint plugin or integration suite currently configured. Do not claim those ran. |
+| API | `bash mvnw -B test`; `bash mvnw -B verify` in apps/api | JUnit context and Modulith boundary checks plus real PostgreSQL schema, HTTP Auth, admin bootstrap and demo seed integration tests; verify builds JAR and repeats the configured test lifecycle. Requires a disposable PostgreSQL test database (see docs/database/README.md). No separate lint plugin configured. Do not claim those ran. |
 | Admin | `npm ci`; `npm run lint`; `npm run build` in apps/admin | oxlint and Vite. No test or typecheck script and no tsconfig currently present; build is not a substitute for tests/typecheck. New behavior requires an appropriate test in the Issue scope. |
 | Mobile | `flutter pub get`; `flutter analyze`; `dart format --output=none --set-exit-if-changed lib test`; `flutter test`; `flutter build apk --debug` | Analyzer covers lint/static types. APK requires Android SDK/licenses. Use another configured target when relevant and document it. No separate integration_test suite currently present. |
 | Workflow | `python3 -m unittest discover -s .ai/tests -v`; `bash -n .ai/scripts/*.sh`; `git diff --check` | Guard and tooling validation; no business logic tests added for setup. |

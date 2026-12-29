@@ -27,6 +27,6 @@ Quy ước module:
 |---|---|
 | API | 8080 |
 | Admin | 5173 |
-| H2 console | http://localhost:8080/h2-console |
+| PostgreSQL | 5432 (local server); Compose uses its private network |
 
-Chạy Java trực tiếp dùng H2 in-memory. Docker Compose local dùng PostgreSQL và profile `postgres`; xem [hướng dẫn môi trường](development-and-release.md).
+Chạy Java trực tiếp và Docker Compose đều dùng PostgreSQL, Flyway migration và Hibernate validate. Cấu hình datasource password, `JWT_SECRET` và SMTP trước khi chạy; xem [database](database/README.md), [Auth API](api/auth.md) và [hướng dẫn môi trường](development-and-release.md).

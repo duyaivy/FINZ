@@ -1,0 +1,88 @@
+# Issue #2 — PostgreSQL, Flyway và schema MVP
+
+- URL Issue: https://github.com/duyaivy/FINZ/issues/2
+- Agent / ngày: Codex / 2026-12-29
+- Nhánh: `ai/issue-2-be-01-p0-sprint-1-postgresql-flyway-v-schema-mvp`
+- Worktree: `.ai/worktrees/ai-issue-2-be-01-p0-sprint-1-postgresql-flyway-v-schema-mvp`
+- Kết quả tổng thể: BLOCKED — implementation/local checks PASS; publication/CI chưa được quan sát khi draft này được commit.
+- Developer đã yêu cầu một nhánh cho cả #2/#5/#6; coordinator lock #2 và companion locks #5/#6 cùng worktree, không phát sinh nhánh riêng.
+
+## Tiêu chí nghiệm thu
+
+| Tiêu chí | Trạng thái | Bằng chứng |
+| --- | --- | --- |
+| Đối chiếu schema chuẩn và tài liệu | PASS | SQL do developer cung cấp thay cho DBML còn thiếu; V1 khớp byte-for-byte, đủ 24 bảng nghiệp vụ. |
+| Datasource env, PostgreSQL/Flyway/test profile, không ddl-auto update | PASS | application.yml/postgres profile + CI PostgreSQL 17; Hibernate validate. |
+| Migration khởi tạo DB mới và chạy lại; kiểm tra PostgreSQL thực | PASS | 3 schema tests; Docker smoke tạo DB mới rồi restart. UUID/unique/FK/JSONB/timestamptz được test. |
+| Seed mẫu và admin qua cấu hình an toàn | PASS | Demo profile có topic/lesson/quiz/question; bootstrap admin off mặc định, không nâng quyền user sẵn có; integration tests. |
+| Không secret; tài liệu local/migration, review/test | PASS | docs/database/README.md, docs/api/auth.md; reviewer độc lập + secret-safe diff review. |
+
+## Phân tích kiến trúc ban đầu
+
+Java 21/Spring Boot 4.2.1 modular monolith; identity chỉ có health API, default H2, chưa có Auth UI/client. React chỉ fetch `/api/health`; Flutter là scaffold tĩnh. Đã đọc POM, manifests, application.yml, docs/architecture.md, docs/modules.md, hai client và test hiện hữu sau Graphify query. Giữ health và module boundaries, không thêm cross-module entity/repository import.
+
+## Truy vấn Graphify và kết quả
+
+- `graphify query "pom.xml application.properties ApiApplicationTests ModularityTests App.jsx main.dart" --graph graphify-out/graph.json --depth 1 --budget 1800` tìm manifest, application.yml, boundary test và clients trong worktree.
+- `graphify query "IdentityService auth_sessions users" --graph graphify-out/graph.json --depth 1 --budget 900` sau rebuild thấy service, controller và SQL users/index; output có cảnh báo truncated, không dùng nó làm bằng chứng đầy đủ cho cạnh runtime.
+- `graphify query "development-and-release H2 database migration" --graph graphify-out/graph.json --depth 1 --budget 1000` xác định hướng dẫn startup cũ cần cập nhật.
+- Rebuild đầu FAIL vì thiếu `tree_sitter_sql`; bổ sung **tree-sitter-sql 0.3.13** vào đúng uv Python Graphify hiện có rồi rebuild PASS. Không thay pipeline local bằng semantic/model backend. Kiểm tra source paths tương đối, không machine paths/tokens và graph khoảng 0.8 MB; schema/identity/clients/docs có coverage. Cache/HTML/GraphML giữ local/ignored.
+
+## Kế hoạch và triển khai
+
+[Kế hoạch chung](../plans/issue-2.md), [Auth contract](../../docs/api/auth.md), [database setup](../../docs/database/README.md).
+
+SQL reference do developer cung cấp là chuẩn thay DBML chưa có. V1 giữ nguyên 24 bảng, V2 thêm identity constraints/index, V3 thêm bảng hạ tầng Modulith đã có dependency từ skeleton. Datasource/env + Flyway và Hibernate validate thay H2. Demo seed được bật chủ động, không có credential. Bootstrap admin qua env, không promote user hiện hữu hoặc reset password admin.
+
+Identity dùng JDBC/transaction nội bộ, Spring Security/Nimbus JWT và Spring Mail SMTP. Chọn mandatory email verification; password 12–72 chars, tối đa 72 UTF-8 bytes; access PT10M, family refresh P30D; token một lần ngẫu nhiên và hash at rest. Refresh khóa user rồi session, reuse revoke cả family. Bearer validation kiểm tra account/role/auth_version/session trong DB. API/stateless JSON contract, không cookie auth; Web serialize refresh và giữ token trong memory, Mobile dùng secure storage.
+
+## Các tệp thay đổi
+
+- `apps/api/src/main/java/com/finz/identity/api/AuthController.java`, `AuthDtos.java`, `AuthErrors.java`: contract, validation, sanitized responses.
+- `apps/api/src/main/java/com/finz/identity/internal/`: store/service, properties, JWT security/encoder, secret generation, mail, admin bootstrap.
+- `apps/api/src/main/resources/db/migration/`, `db/demo/seed.sql`, `application.yml`, `application-postgres.yml`: schema, seed/config.
+- `apps/api/src/test/java/com/finz/identity/`, existing context test, `application-test.yml`: PostgreSQL/HTTP/role/session/bootstrap/demo tests.
+- POM, Compose, `.env.example`, CI PostgreSQL service, `.ai/TESTING.md`, check runner: reproducible runtime/testing.
+- README, architecture/development docs, docs/api/auth.md, docs/database/: onboarding và contract.
+- `.ai/plans/issue-2.md`, companion plans, reports và reviewed graph artifacts: evidence/navigation.
+
+## Kiểm chứng
+
+| Kiểm tra | Trạng thái | Lệnh / thư mục | Exit | Bằng chứng |
+| --- | --- | --- | --- | --- |
+| RED PostgreSQL | PASS | `JAVA_HOME=<Java21> bash mvnw -B -Dtest=PostgresSchemaTests test`, `apps/api` | 1, dự kiến | Expected PostgreSQL, actual H2; thiếu users |
+| RED Auth | PASS | `bash mvnw -B -Dtest=PostgresSchemaTests,AuthIntegrationTests test`, `apps/api` | 1, dự kiến | 14 HTTP tests thất bại trước triển khai |
+| RED demo | PASS | `bash mvnw -o -B -Dtest=DemoSeedTests test`, `apps/api` | 1, dự kiến | Expected 1 sample, actual 0 |
+| RED review SMTP | PASS | `bash mvnw -o -B -Dtest=AuthIntegrationTests#smtpFailureRollsBackWithoutRevealingAccountEligibility+smtpFailureDuringResendKeepsPreviousChallengeUsable test`, `apps/api` | 1, dự kiến | 2 failures: expected 202, actual 503 |
+| RED health | PASS | `bash .ai/scripts/check.sh api`, gốc worktree | 1, dự kiến | Thêm GET actuator health: expected 200, actual 503 do optional SMTP |
+| GREEN / integration / regression API | PASS | `JAVA_HOME=<Java21> bash .ai/scripts/check.sh api`, gốc worktree | 0 | test + verify: **Tests run: 26, Failures: 0, Errors: 0, Skipped: 0**; **BUILD SUCCESS** |
+| API build JAR | PASS | cùng runner, `bash mvnw -B verify` trong `apps/api` | 0 | BUILD SUCCESS; JAR được đóng gói |
+| Modularity | PASS | `ModularityTests.verifiesModularStructure` trong full suite | 0 | Module boundaries qua kiểm tra |
+| Unit suite riêng | NOT RUN | Không có suite unit độc lập mới | — | Các behavior tests là integration thực với HTTP/PostgreSQL/JWT/BCrypt |
+| API lint riêng | NOT RUN | POM không có lint plugin | — | Không suy diễn build là lint |
+| Admin | PASS | `bash .ai/scripts/check.sh admin`, gốc worktree | 0 | npm ci, oxlint, Vite build đều exit 0 |
+| Admin tests / typecheck riêng | NOT RUN | package.json không có scripts tương ứng | — | Không coi build thay thế typecheck |
+| Flutter | PASS | `bash .ai/scripts/check.sh mobile`, gốc worktree | 0 | pub get, analyze: No issues found; format 0 changed; 1 widget test passed; Built app-debug.apk |
+| Workflow | PASS | `bash .ai/scripts/check.sh workflow`, gốc worktree | 0 | 14 Python tests OK; shell syntax; diff whitespace |
+| Docker/PostgreSQL smoke | PASS | `COMPOSE_PROJECT_NAME=finz-auth-smoke API_PORT=18081 bash scripts/compose-smoke.sh`, gốc worktree, với env test riêng | 0 | **PASS: API/database healthy; PostgreSQL data survives restart** |
+| Graphify | PASS | `bash .ai/scripts/graph.sh`, gốc worktree | 0 | AST + Markdown + SQL local; không model/upload; graph integrity/current hashes/all scopes passed |
+| External SMTP inbox | NOT RUN | Không có credential provider thật | — | Test thay transport mail bằng fake in-process; không suy diễn đã gửi đến inbox |
+
+Raw logs chỉ giữ local trong `.ai/local/checks`; bảng này chứa trích đoạn đã review để không phụ thuộc vào file ignored của máy agent. Hosted CI links được bổ sung sau khi tạo PR.
+
+## Review và sửa lỗi
+
+PASS — reviewer độc lập `review_auth` đọc toàn bộ diff/new files, schema và contract. V1 khớp SQL chuẩn; user-first locking và committed reuse revocation đúng. Important: SMTP lỗi 503 làm lộ eligibility; đã tái hiện 2 test RED và sửa thành generic 202, rollback giữ nguyên. Startup docs H2 được sửa vì chạy theo hướng dẫn cũ sẽ không khởi động được. Smoke bổ sung phát hiện mail health phụ thuộc SMTP optional; regression RED 503→GREEN 200, mail health opt-in, JDBC health vẫn bắt buộc. Full suite 26/26 và verify PASS sau fixes. Không còn phát hiện Critical/Important chưa xử lý.
+
+Quyết định còn cần lưu ý: `auth_version` kiểm tra access; password reset #14 phải revoke refresh sessions. SMTP sync còn timing khác nhau và rủi ro mail được nhận trước DB commit; resend là đường phục hồi. Không thêm outbox/business table hay background worker không bền vững. SMTP health off mặc định; deployment muốn SMTP readiness phải bật `MAIL_HEALTH_ENABLED`.
+
+## Commit, PR và CI
+
+- SHA commit mã nguồn đã kiểm thử: NOT RUN — bổ sung ở evidence commit riêng.
+- URL Pull Request: NOT RUN — bổ sung sau publication.
+- CI: NOT RUN — chưa tạo PR khi draft được viết.
+- Evidence commit: xem lịch sử PR; không ghi SHA của chính commit chứa báo cáo.
+
+## Rủi ro và giới hạn còn lại
+
+External SMTP inbox delivery NOT RUN; cần provider/auth/TLS thật. Synchronous SMTP còn timing/outbox limitation như trên. Gateway IP/global rate limits và retention cleanup ngoài phạm vi; resend account limits đã có. Web/Mobile Auth screens, broader Learning/Quiz OpenAPI #7, password reset #14, production provisioning và deployment ngoài phạm vi. Không merge/deploy; file SQL gốc untracked tại checkout chính được giữ nguyên. Báo cáo không coi absent checks là PASS.

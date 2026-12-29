@@ -48,14 +48,17 @@ public class IdentityService {
         store.update("insert into auth_challenges(id,user_id,challenge_type,token_hash,created_at,expires_at) values (?,?,'email_verification',?,?,?)",UUID.randomUUID(),userId,TokenSecrets.hash(token),at(now),at(now.plus(properties.verificationTtl())));
         mail.send(email,token);
     }
-    public void verify(String token) {
+    public void verify(String token, String password) {
+        validatePassword(password);
         Boolean done=tx.execute(status->{
             var hash=TokenSecrets.hash(token);var found=store.challenge(hash,false);
             if(found==null) return false;
             var user=store.byId(found.userId(),true);var challenge=store.challenge(hash,true);var now=clock.instant();
             if(user==null || !user.status().equals("active") || user.verifiedAt()!=null || challenge.consumedAt()!=null || !challenge.expiresAt().isAfter(now)) return false;
+            // Only the email owner completing this one-use challenge chooses the usable password.
+            var passwordHash=passwords.encode(password);
             store.update("update auth_challenges set consumed_at=? where id=?",at(now),challenge.id());
-            store.update("update users set email_verified_at=?,updated_at=? where id=?",at(now),at(now),user.id());return true;
+            store.update("update users set password_hash=?,email_verified_at=?,updated_at=? where id=?",passwordHash,at(now),at(now),user.id());return true;
         });
         if(!Boolean.TRUE.equals(done)) throw new AuthFailure(400,"INVALID_CHALLENGE");
     }

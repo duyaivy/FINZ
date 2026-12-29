@@ -61,9 +61,10 @@ class AuthIntegrationTests {
         var match=Pattern.compile("[A-Za-z0-9_-]{43}").matcher(mail.messages.getLast().getText());
         assertThat(match.find()).isTrue(); return match.group();
     }
+    Reply verify(String token) throws Exception { return post("verify-email",Map.of("token",token,"password",PASSWORD)); }
     void verified(String email) throws Exception {
         register(email);
-        assertThat(post("verify-email",Map.of("token",verificationToken())).status()).isEqualTo(204);
+        assertThat(verify(verificationToken()).status()).isEqualTo(204);
     }
     Reply login(String email) throws Exception { return post("login",Map.of("email",email,"password",PASSWORD)); }
     String field(Reply r,String name) { return r.body().path(name).asText(); }
@@ -101,15 +102,82 @@ class AuthIntegrationTests {
             assertThat(r.body().toString()).doesNotContain(PASSWORD,"Exception","stackTrace");
         }
     }
+    @Test void preregistrationCannotBeActivatedWithoutOwnersPassword() throws Exception {
+        register("owner@example.com");
+        assertThat(post("register",Map.of("email","owner@example.com","password","owner-chosen-password!","displayName","Owner")).status()).isEqualTo(202);
+        jdbc.update("update auth_challenges set created_at=now()-interval '2 minutes'");
+        assertThat(post("resend-verification",Map.of("email","owner@example.com")).status()).isEqualTo(202);
+        var activation=post("verify-email",Map.of("token",verificationToken()));
+        assertThat(login("owner@example.com").status()).isEqualTo(401);
+        assertThat(activation.status()).isEqualTo(400);
+        assertThat(jdbc.queryForObject("select email_verified_at is null from users",Boolean.class)).isTrue();
+    }
+
+    @Test void emailOwnerSetsFinalPasswordAfterPreregistrationAndResend() throws Exception {
+        register("owner@example.com");
+        String ownerPassword="owner-chosen-password!";
+        assertThat(post("register",Map.of("email","OWNER@example.com","password",ownerPassword,"displayName","Owner")).status()).isEqualTo(202);
+        jdbc.update("update auth_challenges set created_at=now()-interval '2 minutes'");
+        assertThat(post("resend-verification",Map.of("email","owner@example.com")).status()).isEqualTo(202);
+        assertThat(post("verify-email",Map.of("token",verificationToken(),"password",ownerPassword)).status()).isEqualTo(204);
+        assertThat(login("owner@example.com").status()).isEqualTo(401);
+        assertThat(post("login",Map.of("email","owner@example.com","password",ownerPassword)).status()).isEqualTo(200);
+        assertThat(jdbc.queryForObject("select count(*) from auth_challenges where consumed_at is null",Integer.class)).isZero();
+    }
+
+    @Test void invalidVerificationPasswordDoesNotConsumeChallengeOrActivateAccount() throws Exception {
+        register("owner@example.com");var token=verificationToken();
+        for(var body:List.of(Map.of("token",token),Map.of("token",token,"password","short"),
+                Map.of("token",token,"password","            "),Map.of("token",token,"password","😀".repeat(30)))) {
+            var r=post("verify-email",body);
+            assertThat(r.status()).isEqualTo(400);
+            assertThat(r.body().path("code").asText()).isEqualTo("INVALID_REQUEST");
+        }
+        assertThat(jdbc.queryForObject("select consumed_at is null from auth_challenges",Boolean.class)).isTrue();
+        assertThat(jdbc.queryForObject("select email_verified_at is null from users",Boolean.class)).isTrue();
+        assertThat(post("verify-email",Map.of("token",token,"password",PASSWORD)).status()).isEqualTo(204);
+    }
+
+    @Test void verifiedAccountCredentialsCannotBeReplacedByRegistrationOrChallengeReplay() throws Exception {
+        verified("owner@example.com");var token=verificationToken();
+        String originalHash=jdbc.queryForObject("select password_hash from users",String.class);
+        String replacement="untrusted-replacement-password";
+        assertThat(post("register",Map.of("email","owner@example.com","password",replacement,"displayName","Another")).status()).isEqualTo(202);
+        assertThat(post("resend-verification",Map.of("email","owner@example.com")).status()).isEqualTo(202);
+        assertThat(post("verify-email",Map.of("token",token,"password",replacement)).status()).isEqualTo(400);
+        assertThat(jdbc.queryForObject("select password_hash from users",String.class)).isEqualTo(originalHash);
+        assertThat(mail.messages).hasSize(1);
+        assertThat(login("owner@example.com").status()).isEqualTo(200);
+        assertThat(post("login",Map.of("email","owner@example.com","password",replacement)).status()).isEqualTo(401);
+    }
+
+    @Test void concurrentVerificationCommitsOnlyOneOwnersPassword() throws Exception {
+        register("owner@example.com");var token=verificationToken();
+        String firstPassword="first-owner-chosen-password";
+        String secondPassword="second-owner-chosen-password";
+        var gate=new CountDownLatch(1);
+        try(var pool=Executors.newFixedThreadPool(2)) {
+            var first=pool.submit(()->{gate.await();return post("verify-email",Map.of("token",token,"password",firstPassword));});
+            var second=pool.submit(()->{gate.await();return post("verify-email",Map.of("token",token,"password",secondPassword));});
+            gate.countDown();var a=first.get();var b=second.get();
+            assertThat(List.of(a.status(),b.status())).containsExactlyInAnyOrder(204,400);
+            String accepted=a.status()==204?firstPassword:secondPassword;
+            String rejected=a.status()==204?secondPassword:firstPassword;
+            assertThat(post("login",Map.of("email","owner@example.com","password",accepted)).status()).isEqualTo(200);
+            assertThat(post("login",Map.of("email","owner@example.com","password",rejected)).status()).isEqualTo(401);
+            assertThat(login("owner@example.com").status()).isEqualTo(401);
+        }
+    }
+
     @Test void verificationIsExpiringAndOneUse() throws Exception {
         register("a@example.com"); var token=verificationToken();
-        assertThat(post("verify-email",Map.of("token",token)).status()).isEqualTo(204);
-        assertThat(post("verify-email",Map.of("token",token)).status()).isEqualTo(400);
+        assertThat(verify(token).status()).isEqualTo(204);
+        assertThat(verify(token).status()).isEqualTo(400);
         assertThat(jdbc.queryForObject("select email_verified_at is not null from users",Boolean.class)).isTrue();
         register("b@example.com"); token=verificationToken();
         jdbc.update("update auth_challenges set created_at=now()-interval '2 hours', expires_at=now()-interval '1 hour' where consumed_at is null");
-        assertThat(post("verify-email",Map.of("token",token)).status()).isEqualTo(400);
-        assertThat(post("verify-email",Map.of("token","invalid")).status()).isEqualTo(400);
+        assertThat(verify(token).status()).isEqualTo(400);
+        assertThat(verify("invalid").status()).isEqualTo(400);
     }
     @Test void resendIsLimitedAndInvalidatesPreviousChallenge() throws Exception {
         register("a@example.com"); var old=verificationToken();
@@ -118,8 +186,8 @@ class AuthIntegrationTests {
         jdbc.update("update auth_challenges set created_at=now()-interval '2 minutes'");
         post("resend-verification",Map.of("email","A@example.com")); var current=verificationToken();
         assertThat(mail.messages).hasSize(2);
-        assertThat(post("verify-email",Map.of("token",old)).status()).isEqualTo(400);
-        assertThat(post("verify-email",Map.of("token",current)).status()).isEqualTo(204);
+        assertThat(verify(old).status()).isEqualTo(400);
+        assertThat(verify(current).status()).isEqualTo(204);
     }
     @Test void capsResendAtFiveMessagesPerHour() throws Exception {
         register("a@example.com");
@@ -143,7 +211,7 @@ class AuthIntegrationTests {
         jdbc.update("update auth_challenges set created_at=now()-interval '2 minutes'");
         mail.fail=true;
         assertThat(post("resend-verification",Map.of("email","a@example.com")).status()).isEqualTo(202);
-        assertThat(post("verify-email",Map.of("token",old)).status()).isEqualTo(204);
+        assertThat(verify(old).status()).isEqualTo(204);
     }
     @Test void concurrentRegistrationCreatesOneAccount() throws Exception {
         try(var pool=Executors.newFixedThreadPool(2)) {
@@ -155,7 +223,7 @@ class AuthIntegrationTests {
     @Test void loginIsGenericForBadPasswordAbsentUnverifiedAndBlocked() throws Exception {
         register("a@example.com"); var absent=login("absent@example.com");
         assertThat(absent.status()).isEqualTo(401); assertThat(login("a@example.com").body()).isEqualTo(absent.body());
-        post("verify-email",Map.of("token",verificationToken()));
+        verify(verificationToken());
         assertThat(post("login",Map.of("email","a@example.com","password","wrong")).body()).isEqualTo(absent.body());
         for(String status:List.of("suspended","disabled")) {
             jdbc.update("update users set status=?::user_status",status);

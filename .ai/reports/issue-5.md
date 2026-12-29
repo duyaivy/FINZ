@@ -89,3 +89,17 @@ Quyết định còn cần lưu ý: `auth_version` kiểm tra access; password r
 Local SMTP end-to-end PASS: test listener chỉ bind loopback, API container dùng JavaMailSender thực, nhận thư, lấy verification token trong memory rồi verify/login/me/refresh/logout và xác nhận bearer sau logout trả 401; không in credential/token. External SMTP inbox delivery NOT RUN; cần provider/auth/TLS thật. Synchronous SMTP còn timing/outbox limitation như trên. Gateway IP/global rate limits và retention cleanup ngoài phạm vi; resend account limits đã có. Web/Mobile Auth screens, broader Learning/Quiz OpenAPI #7, password reset #14, production provisioning và deployment ngoài phạm vi. Không merge/deploy; file SQL gốc untracked tại checkout chính được giữ nguyên. Báo cáo không coi absent checks là PASS.
 
 Cảnh báo CI không chặn: các action v4 hiện hữu báo Node runtime/setup-java deprecation; không nâng action/dependency ngoài phạm vi ba issue.
+
+## Sửa góp ý P2 về quyền sở hữu email — PR #76
+
+Góp ý: https://github.com/duyaivy/FINZ/pull/76#discussion_r5087424864. Đã đọc toàn bộ review/comment; có một inline finding P2. Xác minh bằng code và test: đăng ký trước với mật khẩu A, chủ email đăng ký lại B/resend rồi verify token-only làm A đăng nhập được.
+
+PASS — RED: 5 test chạy, 4 failures, 0 errors; đặc biệt `preregistrationCannotBeActivatedWithoutOwnersPassword`: expected 401, actual 200. Các test token+password mới bị 400 trước fix, verify thiếu password lại bị chấp nhận 204. Lệnh: `JAVA_HOME=<Java21> bash apps/api/mvnw -f apps/api/pom.xml -o -B -Dtest=AuthIntegrationTests#preregistrationCannotBeActivatedWithoutOwnersPassword+emailOwnerSetsFinalPasswordAfterPreregistrationAndResend+invalidVerificationPasswordDoesNotConsumeChallengeOrActivateAccount+concurrentVerificationCommitsOnlyOneOwnersPassword+verifiedAccountCredentialsCannotBeReplacedByRegistrationOrChallengeReplay test`, gốc worktree, exit 1 đúng kỳ vọng.
+
+PASS — sửa DTO/controller/service: verify bắt buộc token + password; validate password trước khi thay trạng thái; khóa user rồi challenge, kiểm tra purpose/expiry/consumed/account state, hash password chủ email cung cấp và cập nhật password_hash/email_verified_at + consume challenge trong cùng transaction. Không đổi schema, không ghi đè account đã xác thực.
+
+PASS — GREEN: `JAVA_HOME=<Java21> bash .ai/scripts/check.sh api`, gốc worktree, test và verify đều exit 0: **Tests run: 31, Failures: 0, Errors: 0, Skipped: 0**, **BUILD SUCCESS**. Năm regression mới kiểm tra chặn token-only, mật khẩu A không còn dùng được sau verify B, password lỗi không consume token, bảo vệ account đã verified và verify đồng thời chỉ chốt một password. Các test Auth cũ được cập nhật contract, không bỏ assertion.
+
+PASS — review độc lập `review_email_ownership` không có actionable findings. Đã kiểm tra client: React chỉ fetch health, Flutter chưa có Auth call site. API contract thay đổi: client phải gửi `password` cùng `token` khi xác thực email; token-only nhận 400. Docs/api/auth.md và kế hoạch cập nhật tương ứng.
+
+NOT RUN — code commit SHA mới, CI và phản hồi thread sẽ được ghi sau khi commit/push. Các SHA/check 26-test trước đây là bằng chứng lịch sử, không thay thế bản fix 31-test này. Compose/SMTP của bản fix đang được kiểm tra, chưa kết luận trước khi có kết quả.

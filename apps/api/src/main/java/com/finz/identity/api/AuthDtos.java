@@ -18,7 +18,8 @@ public final class AuthDtos {
     public record EmailRequest(@NotBlank @Email @Size(max=254) String email) {
         public EmailRequest { email=normalizeEmail(email); }
     }
-    public record Verify(@NotBlank @Size(max=128) String token) {
+    public record Verify(@NotBlank @Size(max=128) String token,
+            @NotBlank @Size(min=12,max=72) String password) {
         @Override public String toString() { return "Verify[redacted]"; }
     }
     public record Refresh(@NotBlank @Size(max=128) String refreshToken) {

@@ -27,7 +27,7 @@ public class AuthController {
         return accepted();
     }
     @PostMapping("/verify-email") ResponseEntity<Void> verify(@Valid @RequestBody Verify body) {
-        identity.verify(body.token());return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+        identity.verify(body.token(),body.password());return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
     @PostMapping("/login") ResponseEntity<Tokens> login(@Valid @RequestBody Login body) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(identity.login(body));

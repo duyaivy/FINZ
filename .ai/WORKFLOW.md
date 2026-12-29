@@ -79,7 +79,11 @@ Use a fresh reviewer when available, then inspect the reviewer findings yourself
 
 Follow GIT_POLICY.md and REPORTING.md. Create the evidence draft before committing code.
 Commit only reviewed files using Conventional Commits. Push only the Issue branch and
-create a PR with `Closes #123`, summary, tests, limitations and an evidence link.
+create a PR whose title and entire body are in Vietnamese, following the Vietnamese
+PR template. Keep the Conventional Commits prefix in the title and preserve exact
+commands, technical identifiers, log excerpts, status labels and `Closes #123`.
+Include summary, tests, limitations and an evidence link. Commit messages stay English
+as specified in GIT_POLICY.md; PR language is a separate requirement.
 Use `gh pr checks` and `gh run view --log-failed` to inspect CI for the current code SHA.
 Fix failures safely, retest, commit and push; never bypass checks. No configured CI is
 NOT RUN, pending checks are BLOCKED, never green by inference. Finalize the report in

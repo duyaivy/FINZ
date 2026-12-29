@@ -89,3 +89,9 @@ Quyết định còn cần lưu ý: `auth_version` kiểm tra access; password r
 Local SMTP end-to-end PASS: test listener chỉ bind loopback, API container dùng JavaMailSender thực, nhận thư, lấy verification token trong memory rồi verify/login/me/refresh/logout và xác nhận bearer sau logout trả 401; không in credential/token. External SMTP inbox delivery NOT RUN; cần provider/auth/TLS thật. Synchronous SMTP còn timing/outbox limitation như trên. Gateway IP/global rate limits và retention cleanup ngoài phạm vi; resend account limits đã có. Web/Mobile Auth screens, broader Learning/Quiz OpenAPI #7, password reset #14, production provisioning và deployment ngoài phạm vi. Không merge/deploy; file SQL gốc untracked tại checkout chính được giữ nguyên. Báo cáo không coi absent checks là PASS.
 
 Cảnh báo CI không chặn: các action v4 hiện hữu báo Node runtime/setup-java deprecation; không nâng action/dependency ngoài phạm vi ba issue.
+
+## Cập nhật ngôn ngữ PR theo yêu cầu developer
+
+PASS — tiêu đề và toàn bộ phần trình bày PR #76 đã đổi sang tiếng Việt, giữ nguyên Conventional Commits prefix, Closes, SHA, lệnh và log. Đồng bộ `.ai/WORKFLOW.md`, `.ai/GIT_POLICY.md`, `.ai/REPORTING.md`, `.ai/templates/issue-report.md` và `.github/PULL_REQUEST_TEMPLATE.md`: PR dùng tiếng Việt; commit message tiếp tục dùng tiếng Anh. Không đổi code/API hoặc viết lại lịch sử commit.
+
+PASS — `bash .ai/scripts/check.sh workflow`, gốc worktree, exit 0: 14 Python tests, shell syntax, diff check. PASS — `bash .ai/scripts/graph.sh`, exit 0, graph integrity/current hashes/all scopes. Các suite ứng dụng không chạy lại local vì chỉ sửa tài liệu/mẫu PR; CI của SHA mới được ghi trong PR body sau khi push.

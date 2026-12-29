@@ -13,8 +13,11 @@
   `git diff`, `git diff --cached`, `git ls-files --others --exclude-standard` and
   `git diff --check`. Review graph size, sensitive paths and usefulness before staging.
 - Write every new commit subject and body in English; use Conventional Commits.
-  Write PR titles in English too, because squash merges may use the PR title.
-  Vietnamese evidence content does not change the commit-message language.
+  Write PR titles and bodies in Vietnamese. Keep the Conventional Commits prefix,
+  e.g. `feat(identity): bổ sung đăng ký và quản lý phiên đăng nhập`.
+  PR language does not change the English commit-message rule: when squash merging,
+  the human maintainer must write an English Conventional Commit subject rather than
+  copy the Vietnamese PR title unchanged. Agents never merge.
   Preserve existing/published history; apply this rule to new commits without rebasing,
   amending published commits or force-pushing.
 - Conventional Commits, e.g. `feat(catalog): add lesson filter (#123)` or

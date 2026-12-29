@@ -9,7 +9,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `72255f3f`
+- Built from commit: `e87848d1`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -215,7 +215,7 @@ Nodes (8): jwt-secret, password, url, username, finz, auth, spring, datasource
 
 ### Community 35 - "Community 35"
 Cohesion: 0.22
-Nodes (8): Linked issue, Migration and configuration, Reviewer checklist, Risk and rollback, Scope, Screenshots, Summary, Test evidence
+Nodes (8): Bằng chứng kiểm thử, Danh sách kiểm tra dành cho người review, Issue liên quan, Migration và cấu hình, Phạm vi, Rủi ro và phương án khôi phục, Tóm tắt, Ảnh chụp màn hình
 
 ### Community 36 - "Community 36"
 Cohesion: 0.22

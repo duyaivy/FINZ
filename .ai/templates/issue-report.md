@@ -2,7 +2,7 @@
 
 Đây là mẫu báo cáo, chưa xác nhận đã chạy kiểm tra. Chỉ thay trạng thái khi có bằng chứng thực tế.
 Viết nội dung bằng tiếng Việt; giữ nguyên lệnh, đường dẫn, định danh, SHA, log trích nguyên văn
-và các trạng thái PASS/FAIL/BLOCKED/NOT RUN. Commit message và tiêu đề PR dùng tiếng Anh.
+và các trạng thái PASS/FAIL/BLOCKED/NOT RUN. Commit message dùng tiếng Anh; tiêu đề và toàn bộ nội dung PR dùng tiếng Việt, giữ tiền tố Conventional Commits.
 
 - URL Issue: NOT RUN
 - Agent / ngày thực hiện: NOT RUN

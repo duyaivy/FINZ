@@ -315,6 +315,104 @@ class AuthIntegrationTests {
         verified("a@example.com");var r=login("a@example.com");
         assertThat(request("GET","/api/admin/not-implemented",null,field(r,"accessToken")).status()).isEqualTo(403);
     }
+    static final String NEW_PASSWORD="new-long-test-password!";
+    Reply forgot(String email) throws Exception { return post("forgot-password",Map.of("email",email)); }
+    String resetToken() {
+        var match=Pattern.compile("[a-f0-9-]{36}\\.[A-Za-z0-9_-]{43}").matcher(mail.messages.getLast().getText());
+        assertThat(match.find()).isTrue();return match.group();
+    }
+    Reply reset(String token,String password) throws Exception { return post("reset-password",Map.of("token",token,"password",password)); }
+    @Test void passwordResetChangesPasswordAndRevokesEveryLoginFamily() throws Exception {
+        verified("owner@example.com");var first=login("owner@example.com");var second=login("owner@example.com");
+        assertThat(forgot("  OWNER@EXAMPLE.COM ").status()).isEqualTo(202);String token=resetToken();
+        var hashes=jdbc.queryForList("select token_hash from auth_challenges where challenge_type='password_reset'",String.class);
+        assertThat(hashes).hasSize(1);assertThat(hashes.getFirst()).doesNotContain(token);
+        assertThat(reset(token,NEW_PASSWORD).status()).isEqualTo(204);
+        assertThat(login("owner@example.com").status()).isEqualTo(401);
+        assertThat(post("login",Map.of("email","owner@example.com","password",NEW_PASSWORD)).status()).isEqualTo(200);
+        for(var session:List.of(first,second)) {
+            assertThat(request("GET","/api/auth/me",null,field(session,"accessToken")).status()).isEqualTo(401);
+            assertThat(post("refresh",Map.of("refreshToken",field(session,"refreshToken"))).status()).isEqualTo(401);
+        }
+        assertThat(jdbc.queryForObject("select auth_version from users",Integer.class)).isEqualTo(1);
+        assertThat(reset(token,PASSWORD).status()).isEqualTo(400);
+    }
+    @Test void passwordResetIsGenericForAbsentUnverifiedBlockedCooldownAndMailFailure() throws Exception {
+        var absent=forgot("absent@example.com");assertThat(absent.status()).isEqualTo(202);assertThat(mail.messages).isEmpty();
+        register("pending@example.com");int before=mail.messages.size();
+        assertThat(forgot("pending@example.com").body()).isEqualTo(absent.body());assertThat(mail.messages).hasSize(before);
+        verified("owner@example.com");before=mail.messages.size();
+        jdbc.update("update users set status='suspended' where email='owner@example.com'");
+        assertThat(forgot("owner@example.com").body()).isEqualTo(absent.body());assertThat(mail.messages).hasSize(before);
+        jdbc.update("update users set status='active' where email='owner@example.com'");mail.fail=true;
+        var failed=forgot("owner@example.com");assertThat(failed.status()).isEqualTo(202);assertThat(failed.body()).isEqualTo(absent.body());
+        assertThat(jdbc.queryForObject("select count(*) from auth_challenges where challenge_type='password_reset'",Integer.class)).isZero();
+        mail.fail=false;assertThat(forgot("owner@example.com").body()).isEqualTo(absent.body());before=mail.messages.size();
+        assertThat(forgot("owner@example.com").body()).isEqualTo(absent.body());assertThat(mail.messages).hasSize(before);
+    }
+    @Test void resetRejectsExpiryReplayWrongPurposeAndOldTokenAfterResend() throws Exception {
+        verified("owner@example.com");String verification=verificationToken();
+        assertThat(forgot("owner@example.com").status()).isEqualTo(202);String first=resetToken();
+        assertThat(reset(verification,NEW_PASSWORD).status()).isEqualTo(400);
+        assertThat(verify(first).status()).isEqualTo(400);
+        jdbc.update("update auth_challenges set created_at=now()-interval '2 minutes' where challenge_type='password_reset'");
+        forgot("owner@example.com");String second=resetToken();
+        assertThat(reset(first,NEW_PASSWORD).status()).isEqualTo(400);
+        jdbc.update("update auth_challenges set created_at=now()-interval '30 minutes',expires_at=now()-interval '1 second' where challenge_type='password_reset'");
+        assertThat(reset(second,NEW_PASSWORD).status()).isEqualTo(400);
+        assertThat(login("owner@example.com").status()).isEqualTo(200);
+    }
+    @Test void resetResendIsCappedAndSmtpRollbackKeepsPreviousToken() throws Exception {
+        verified("owner@example.com");forgot("owner@example.com");String first=resetToken();
+        jdbc.update("update auth_challenges set created_at=now()-interval '2 minutes' where challenge_type='password_reset'");
+        mail.fail=true;assertThat(forgot("owner@example.com").status()).isEqualTo(202);mail.fail=false;
+        assertThat(reset(first,NEW_PASSWORD).status()).isEqualTo(204);
+        for(int i=1;i<5;i++) {
+            jdbc.update("update auth_challenges set created_at=now()-interval '2 minutes' where challenge_type='password_reset'");
+            forgot("owner@example.com");
+        }
+        assertThat(jdbc.queryForObject("select count(*) from auth_challenges where challenge_type='password_reset'",Integer.class)).isEqualTo(5);
+        int sent=mail.messages.size();
+        jdbc.update("update auth_challenges set created_at=now()-interval '2 minutes' where challenge_type='password_reset'");
+        assertThat(forgot("owner@example.com").status()).isEqualTo(202);assertThat(mail.messages).hasSize(sent);
+    }
+    @Test void invalidResetPasswordDoesNotConsumeChallengeOrLogSecrets() throws Exception {
+        verified("owner@example.com");forgot("owner@example.com");String token=resetToken();
+        for(String invalid:List.of("short","            ","😀".repeat(30))) {
+            var r=reset(token,invalid);assertThat(r.status()).isEqualTo(400);
+            assertThat(r.body().toString()).doesNotContain(token,invalid,"stackTrace");
+        }
+        assertThat(reset(token,NEW_PASSWORD).status()).isEqualTo(204);
+    }
+    @Test void resetLocksChallengeAfterFiveWrongSecrets() throws Exception {
+        verified("owner@example.com");forgot("owner@example.com");String token=resetToken();
+        String wrong=token.substring(0,37)+(token.charAt(37)=='A'?"B":"A")+token.substring(38);
+        for(int i=0;i<5;i++) assertThat(reset(wrong,NEW_PASSWORD).status()).isEqualTo(400);
+        assertThat(reset(token,NEW_PASSWORD).status()).isEqualTo(400);
+        assertThat(login("owner@example.com").status()).isEqualTo(200);
+    }
+    @Test void concurrentPasswordResetHasOnlyOneWinner() throws Exception {
+        verified("owner@example.com");forgot("owner@example.com");String token=resetToken();
+        try(var pool=Executors.newVirtualThreadPerTaskExecutor()) {
+            var start=new CountDownLatch(1);
+            var a=pool.submit(()->{start.await();return reset(token,NEW_PASSWORD).status();});
+            var b=pool.submit(()->{start.await();return reset(token,"other-long-password!").status();});
+            start.countDown();assertThat(List.of(a.get(),b.get())).containsExactlyInAnyOrder(204,400);
+        }
+        assertThat(jdbc.queryForObject("select auth_version from users",Integer.class)).isEqualTo(1);
+    }
+    @Test void resetAndRefreshCannotLeaveAnOldCredentialSessionUsable() throws Exception {
+        verified("owner@example.com");var login=login("owner@example.com");forgot("owner@example.com");String token=resetToken();
+        try(var pool=Executors.newVirtualThreadPerTaskExecutor()) {
+            var start=new CountDownLatch(1);
+            var a=pool.submit(()->{start.await();return reset(token,NEW_PASSWORD);});
+            var b=pool.submit(()->{start.await();return post("refresh",Map.of("refreshToken",field(login,"refreshToken")));});
+            start.countDown();assertThat(a.get().status()).isEqualTo(204);var refresh=b.get();
+            assertThat(refresh.status()).isIn(200,401);
+            if(refresh.status()==200) assertThat(request("GET","/api/auth/me",null,field(refresh,"accessToken")).status()).isEqualTo(401);
+        }
+        assertThat(request("GET","/api/auth/me",null,field(login,"accessToken")).status()).isEqualTo(401);
+    }
     @TestConfiguration
     static class AuthorizationProbe {
         @Bean ProbeController authorizationProbe(GuardedData service) { return new ProbeController(service); }

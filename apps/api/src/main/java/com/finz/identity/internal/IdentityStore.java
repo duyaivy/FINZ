@@ -14,6 +14,11 @@ class IdentityStore {
     }
     record Session(UUID id, UUID userId, UUID familyId, Instant expiresAt, Instant revokedAt) {}
     record Challenge(UUID id, UUID userId, Instant expiresAt, Instant consumedAt) {}
+    record ResetChallenge(UUID id, UUID userId, String tokenHash, Instant expiresAt, Instant consumedAt, int failedAttempts) {}
+    ResetChallenge resetChallenge(UUID id, boolean lock) {
+        return jdbc.query("select * from auth_challenges where id=? and challenge_type='password_reset'"+(lock?" for update":""),
+            (rs,n)->new ResetChallenge(rs.getObject("id",UUID.class),rs.getObject("user_id",UUID.class),rs.getString("token_hash"),instant(rs,"expires_at"),instant(rs,"consumed_at"),rs.getInt("failed_attempts")),id).stream().findFirst().orElse(null);
+    }
     private final JdbcTemplate jdbc;
     int update(String sql, Object... args) { return jdbc.update(sql,args); }
     int count(String sql, Object... args) { return jdbc.queryForObject(sql,Integer.class,args); }

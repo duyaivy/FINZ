@@ -60,7 +60,7 @@ class IdentitySecurity {
             .authorizeHttpRequests(a->a
                 .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET,"/actuator/health","/api/health","/api/*/health").permitAll()
-                .requestMatchers(org.springframework.http.HttpMethod.POST,"/api/auth/register","/api/auth/verify-email","/api/auth/resend-verification","/api/auth/login","/api/auth/refresh","/api/auth/logout").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.POST,"/api/auth/forgot-password","/api/auth/reset-password","/api/auth/register","/api/auth/verify-email","/api/auth/resend-verification","/api/auth/login","/api/auth/refresh","/api/auth/logout").permitAll()
                 .requestMatchers("/api/admin/**").hasAuthority("ROLE_admin").anyRequest().authenticated())
             .exceptionHandling(e->e.authenticationEntryPoint((req,res,ex)->error(res,401,"INVALID_CREDENTIALS"))
                 .accessDeniedHandler((req,res,ex)->error(res,403,"FORBIDDEN")))

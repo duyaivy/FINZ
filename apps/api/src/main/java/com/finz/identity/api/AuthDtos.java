@@ -22,6 +22,10 @@ public final class AuthDtos {
             @NotBlank @Size(min=12,max=72) String password) {
         @Override public String toString() { return "Verify[redacted]"; }
     }
+    public record Reset(@NotBlank @Size(max=128) String token,
+            @NotBlank @Size(min=12,max=72) String password) {
+        @Override public String toString() { return "Reset[redacted]"; }
+    }
     public record Refresh(@NotBlank @Size(max=128) String refreshToken) {
         @Override public String toString() { return "Refresh[redacted]"; }
     }

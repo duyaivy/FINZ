@@ -16,4 +16,11 @@ class VerificationMail {
         message.setText("Your one-time FinZ verification token:\n"+token+"\nExpires in "+properties.verificationTtl().toMinutes()+" minutes. Enter it in the FinZ app. If you did not request this, ignore this email.");
         sender.send(message);
     }
+    void sendReset(String email, String token, java.time.Duration ttl) {
+        var message=new SimpleMailMessage();
+        message.setFrom(properties.mailFrom());message.setTo(email);
+        message.setSubject("FinZ — reset your password");
+        message.setText("Your one-time FinZ password reset token:\n"+token+"\nExpires in "+ttl.toMinutes()+" minutes. Enter it in the FinZ app. If you did not request this, ignore this email.");
+        sender.send(message);
+    }
 }

@@ -2,7 +2,7 @@
 
 - URL: https://github.com/duyaivy/FINZ/issues/10
 - Codex, 2026-12-29; nhánh ai/issue-10-be-05-p0-sprint-1-role-user-admin-v-ki-m-tra-ownership.
-- Tổng thể local: PASS; PR/CI chưa xuất bản ở draft evidence này.
+- Tổng thể local: PASS; code-head CI PASS; CI evidence-head được cập nhật ở PR body.
 
 ## Tiêu chí nghiệm thu
 
@@ -41,9 +41,9 @@ Java21; PostgreSQL17 disposable. Full final runner dùng `TEST_DATABASE_URL=jdbc
 
 ## Commit, PR và CI
 
-- SHA mã nguồn đã kiểm thử: NOT RUN — điền evidence commit sau code commit.
-- PR: NOT RUN — draft evidence trước xuất bản.
-- CI: NOT RUN — draft evidence trước xuất bản.
+- SHA mã nguồn đã kiểm thử: bf95209bae6ce3870a579ee8daffa9e762ffb94a (nội dung khớp full suite37 tests trước commit).
+- PR: https://github.com/duyaivy/FINZ/pull/78.
+- CI code-head: PASS — https://github.com/duyaivy/FINZ/actions/runs/52563719248 trên SHA bf95209bae6ce3870a579ee8daffa9e762ffb94a; api/admin/mobile/docker/tooling SUCCESS. Aggregator/final evidence-head được quan sát và ghi ở PR body; release không chạy trên PR.
 
 ## Giới hạn và quyết định
 

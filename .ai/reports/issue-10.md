@@ -52,3 +52,23 @@ Rule owner chỉ là API policy; module nghiệp vụ phải lấy owner từ DB
 Minor deferred từ review: CORS hiện chấp nhận origin có dấu hai chấm nhưng port rỗng như https://admin.example.com:; không wildcard hoặc cấp quyền origin khác, browser origin chuẩn thường không khớp nên có thể gây lỗi cấu hình/không truy cập. Chưa thêm test trực tiếp cho principal không phải JWT/null owner (guard có check fail-closed). Không claim các edge này đã được test.
 
 Các PR #7/#10 có overlap AuthErrors và test Auth; khi tích hợp sau human review cần giữ shared advice của #7 cùng method authorization 401/403 của #10, không khôi phục advice cũ. Không merge/deploy trong task này.
+
+## PR #78 conflict repair — 2026-12-30
+
+This section supersedes earlier integration warnings and check results for the updated branch. Original head: `074b932ce41d0c25448068df7006b4d2590225f9`; incorporated main: `c4d0884228d4f2391267bc340834d66833dbdef6`.
+
+Resolved modify/delete on `AuthErrors.java` by honoring main's removal: shared `ApiErrors` already handles AuthenticationException/AccessDeniedException and `AuthFailure` now extends `ApiFailure`. Combined AuthorizationProbe/GuardedData and ContractProbe imports and kept both test groups. Auto-merged IdentitySecurity retains method authorization and shared error writer; CORS retains validation plus exposed X-Correlation-ID. Graph conflicts were resolved by deterministic local regeneration.
+
+Graph commands: `graphify query "issue.py lock verify-publish"`, `graphify query "GlobalExceptionHandler ApiErrors AuthFailure IdentitySecurity"`, `graphify query "Tests DatabaseIntegrationTests ApiApplicationTests ModularityTests CorsConfigTests PageContractTests"`, each using the worktree graph; cross-checked actual files and both parent diffs. Queries during the unresolved graph conflict could not parse the graph; restored its HEAD snapshot for queries, then rebuilt from resolved sources.
+
+| Check | Result | Command / cwd | Exit | Evidence |
+| --- | --- | --- | --- | --- |
+| Compile all production/test sources; focused unit/module regression | PASS | `JAVA_HOME=<Java21> bash mvnw -B -Dtest=ModularityTests,CorsConfigTests,PageContractTests test` / apps/api | 0 | Tests run: 6, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS |
+| Workflow guards | PASS | `python3 -m unittest discover -s .ai/tests -v` / worktree root | 0 | Ran 14 tests; OK |
+| Parent test preservation | PASS | Compare @Test method names against both Git parents / root | 0 | All 26 prior PR methods and all 27 main methods retained (30 unique combined) |
+| Graph | PASS | `bash .ai/scripts/graph.sh`; `python3 .ai/scripts/validate_graph.py` / root | 0 | 122 files, 1034 nodes, 1683 edges before evidence updates; local deterministic extraction; JSON valid, relative sources, approximately 970 KB graph, no private/server/cache artifacts staged |
+| Local full integration/build | BLOCKED | PostgreSQL prerequisite check / root | 1 | Docker daemon unavailable; libpq initdb lacks postgres server. No existing database accessed. Full suite delegated to configured GitHub CI PostgreSQL service |
+| Independent reviewer | NOT RUN | Serial diff review / root | — | No separate reviewer invoked for this conflict repair; checked both parent diffs, no tests dropped, no privilege or API contract relaxation |
+| Updated code-head CI | NOT RUN | Await publication | — | Record actual code SHA and run URL in follow-up evidence |
+
+No new behavior was requested; conflict reproduction was `git merge --no-commit --no-ff origin/main` (exit 1, five conflicted paths). Existing regression suites are retained; no new RED/GREEN behavior cycle claimed. No dependency upgrades.

@@ -32,3 +32,12 @@ Files: shared/config/CorsConfig.java; tests shared/config/CorsConfigTests.java, 
 - [ ] Implement exact http/https origins, validate fail fast. Tránh wildcard fallback từ cấu hình sai.
 - [ ] Regression role injection/suspension/auth_version/logout/replay giữ nguyên; bổ sung disabled và role change/session revocation.
 - [ ] Full runner test+verify, Modulith, graph local, review, report, PR Closes #10 và CI. Không merge/deploy.
+
+## PR #78 conflict repair — 2026-12-30
+
+User explicitly requested repairing this PR. Resume its existing clean worktree with one fresh Issue lock; integrate `origin/main` c4d0884228d4f2391267bc340834d66833dbdef6 into the feature branch without rewriting history.
+
+- Keep shared `ApiErrors`/`ApiFailure` and correlation responses from main; remove obsolete identity `AuthErrors` advice.
+- Combine test configuration imports and retain every contract and authorization test from both parents.
+- Retain method security, narrow ownership API and strict CORS together with exposed correlation headers.
+- Regenerate the graph locally, review both parent diffs, run available unit/module and workflow checks, then publish and inspect current-head CI for PostgreSQL integration, app builds and Docker smoke.

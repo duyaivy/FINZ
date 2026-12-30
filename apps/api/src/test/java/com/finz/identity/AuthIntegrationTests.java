@@ -22,7 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
-@Import({AuthIntegrationTests.MailConfig.class, AuthIntegrationTests.ContractProbe.class})
+@Import({AuthIntegrationTests.MailConfig.class, AuthIntegrationTests.AuthorizationProbe.class, AuthIntegrationTests.GuardedData.class, AuthIntegrationTests.ContractProbe.class})
 class AuthIntegrationTests {
     @LocalServerPort int port;
     @Autowired JdbcTemplate jdbc;
@@ -314,6 +314,61 @@ class AuthIntegrationTests {
         assertThat(request("GET","/api/identity/health",null,null).status()).isEqualTo(200);
         verified("a@example.com");var r=login("a@example.com");
         assertThat(request("GET","/api/admin/not-implemented",null,field(r,"accessToken")).status()).isEqualTo(403);
+    }
+    @TestConfiguration
+    static class AuthorizationProbe {
+        @Bean ProbeController authorizationProbe(GuardedData service) { return new ProbeController(service); }
+    }
+    static class GuardedData {
+        @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('ROLE_admin')")
+        public Map<String,String> admin() { return Map.of("result","admin content"); }
+        @org.springframework.security.access.prepost.PreAuthorize("@ownership.isOwner(#ownerId)")
+        public Map<String,UUID> privateData(UUID ownerId) { return Map.of("ownerId",ownerId); }
+    }
+    @org.springframework.boot.test.context.TestComponent
+    @org.springframework.web.bind.annotation.RestController
+    static class ProbeController {
+        private final GuardedData service;
+        ProbeController(GuardedData service) { this.service=service; }
+        @org.springframework.web.bind.annotation.GetMapping("/api/authorization-probe/admin")
+        Map<String,String> admin() { return service.admin(); }
+        @org.springframework.web.bind.annotation.GetMapping("/api/authorization-probe/private/{ownerId}")
+        Map<String,UUID> privateData(@org.springframework.web.bind.annotation.PathVariable UUID ownerId) { return service.privateData(ownerId); }
+    }
+    @Test void methodAuthorizationRejectsIdorAndAdminPrivateDataBypass() throws Exception {
+        verified("owner@example.com");var owner=login("owner@example.com");String ownerToken=field(owner,"accessToken");
+        UUID ownerId=jdbc.queryForObject("select id from users where email='owner@example.com'",UUID.class);
+        String path="/api/authorization-probe/private/"+ownerId;
+        assertThat(request("GET",path,null,null).status()).isEqualTo(401);
+        assertThat(request("GET",path,null,ownerToken).status()).isEqualTo(200);
+        assertThat(request("GET","/api/authorization-probe/admin",null,ownerToken).status()).isEqualTo(403);
+        verified("other@example.com");String otherToken=field(login("other@example.com"),"accessToken");
+        assertThat(request("GET",path,null,otherToken).status()).isEqualTo(403);
+        jdbc.update("update users set role='admin' where email='other@example.com'");
+        String adminToken=field(login("other@example.com"),"accessToken");
+        assertThat(request("GET","/api/authorization-probe/admin",null,adminToken).status()).isEqualTo(200);
+        assertThat(request("GET",path,null,adminToken).status()).isEqualTo(403);
+        assertThat(request("GET","/api/auth/me",null,otherToken).status()).isEqualTo(401);
+    }
+    @Test void corsPreflightAllowsOnlyConfiguredOriginsWithoutCredentials() throws Exception {
+        for(String origin:List.of("http://localhost:5173","https://untrusted.example")) {
+            var r=http.send(HttpRequest.newBuilder(URI.create("http://localhost:"+port+"/api/auth/me"))
+                .header("Origin",origin).header("Access-Control-Request-Method","GET")
+                .header("Access-Control-Request-Headers","authorization,x-correlation-id").method("OPTIONS",HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.ofString());
+            assertThat(r.statusCode()).isEqualTo(origin.contains("untrusted")?403:200);
+            if(r.statusCode()==200) assertThat(r.headers().firstValue("Access-Control-Allow-Origin")).contains(origin);
+            else assertThat(r.headers().firstValue("Access-Control-Allow-Origin")).isEmpty();
+            assertThat(r.headers().firstValue("Access-Control-Allow-Credentials")).isEmpty();
+        }
+    }
+    @Test void disabledAccountsAndRevokedSessionsCannotAccessMethods() throws Exception {
+        verified("a@example.com");var first=login("a@example.com");var second=login("a@example.com");
+        assertThat(post("logout",Map.of("refreshToken",field(first,"refreshToken"))).status()).isEqualTo(204);
+        assertThat(request("GET","/api/auth/me",null,field(first,"accessToken")).status()).isEqualTo(401);
+        assertThat(request("GET","/api/auth/me",null,field(second,"accessToken")).status()).isEqualTo(200);
+        jdbc.update("update users set status='disabled'");
+        assertThat(request("GET","/api/auth/me",null,field(second,"accessToken")).status()).isEqualTo(401);
+        assertThat(post("refresh",Map.of("refreshToken",field(second,"refreshToken"))).status()).isEqualTo(401);
     }
     @org.springframework.boot.test.context.TestComponent
     @org.springframework.web.bind.annotation.RestController

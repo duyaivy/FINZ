@@ -1,7 +1,7 @@
 {
-  "generated_utc": "2026-12-30T12:12:17.698181+00:00",
+  "generated_utc": "2026-12-30T12:18:05.582092+00:00",
   "graphify_version": "0.9.126",
-  "base_commit": "074b932ce41d0c25448068df7006b4d2590225f9",
+  "base_commit": "1cdcd4fa6c3743697fb26d70b1c6f16947f2854b",
   "working_tree": "Source hashes describe the actual tree, including uncommitted setup docs",
   "mode": "deterministic AST + Markdown structure; no model/backend/API calls",
   "nodes": 1035,
@@ -14,7 +14,7 @@
     ".ai/SETUP.md": "ff3d0f3efa3133f4ae862566212d57eee0fe81cda434f8e1b78e4bf675b9590c",
     ".ai/TESTING.md": "f722bf285225056062d2a1596b3def1b4fad1ca557d1b977e7be42deea61f261",
     ".ai/WORKFLOW.md": "8fe616ad781e52deeaaf6f040e36cbb52120f324eed5161c82f5f5d1872bbd88",
-    ".ai/plans/issue-10.md": "62853b559bb8569818007e258571964343d8d9120b92fa0a8463064e06909341",
+    ".ai/plans/issue-10.md": "849455e8a526b2be6892456a62563b820f00105023f70b1a13d7908af124bd3f",
     ".ai/plans/issue-2.md": "d1a117275d56c6e5831e0b20e26f54a2c7ba5e52e49587b350e038f1f88ae2f7",
     ".ai/plans/issue-5.md": "50ebc4fd6cf1f9e090d9ec566e69ac90b813f46ccb945f1f4d835a262f104de9",
     ".ai/plans/issue-6.md": "7c77c53739b44339105fca036e0b7b1654d1b33198cfcf004d3bb284c35a2ec6",

@@ -35,7 +35,7 @@ Files: shared/config/CorsConfig.java; tests shared/config/CorsConfigTests.java, 
 
 ## PR #78 conflict repair — 2026-12-30
 
-User explicitly requested repairing this PR. Resume its existing clean worktree with one fresh Issue lock; integrate `origin/main` c4d0884228d4f2391267bc340834d66833dbdef6 into the feature branch without rewriting history.
+User explicitly requested repairing this PR. Resume its existing clean worktree with one fresh Issue lock; integrate `origin/main` d0a4d741002b70ddacbbe45c138f8b020f2c56ab into the feature branch without rewriting history.
 
 - Keep shared `ApiErrors`/`ApiFailure` and correlation responses from main; remove obsolete identity `AuthErrors` advice.
 - Combine test configuration imports and retain every contract and authorization test from both parents.

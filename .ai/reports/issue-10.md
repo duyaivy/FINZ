@@ -55,7 +55,7 @@ Các PR #7/#10 có overlap AuthErrors và test Auth; khi tích hợp sau human r
 
 ## PR #78 conflict repair — 2026-12-30
 
-This section supersedes earlier integration warnings and check results for the updated branch. Original head: `074b932ce41d0c25448068df7006b4d2590225f9`; incorporated main: `c4d0884228d4f2391267bc340834d66833dbdef6`.
+This section supersedes earlier integration warnings and check results for the updated branch. Original head: `074b932ce41d0c25448068df7006b4d2590225f9`; incorporated main: `d0a4d741002b70ddacbbe45c138f8b020f2c56ab`.
 
 Resolved modify/delete on `AuthErrors.java` by honoring main's removal: shared `ApiErrors` already handles AuthenticationException/AccessDeniedException and `AuthFailure` now extends `ApiFailure`. Combined AuthorizationProbe/GuardedData and ContractProbe imports and kept both test groups. Auto-merged IdentitySecurity retains method authorization and shared error writer; CORS retains validation plus exposed X-Correlation-ID. Graph conflicts were resolved by deterministic local regeneration.
 
@@ -69,6 +69,25 @@ Graph commands: `graphify query "issue.py lock verify-publish"`, `graphify query
 | Graph | PASS | `bash .ai/scripts/graph.sh`; `python3 .ai/scripts/validate_graph.py` / root | 0 | 122 files, 1034 nodes, 1683 edges before evidence updates; local deterministic extraction; JSON valid, relative sources, approximately 970 KB graph, no private/server/cache artifacts staged |
 | Local full integration/build | BLOCKED | PostgreSQL prerequisite check / root | 1 | Docker daemon unavailable; libpq initdb lacks postgres server. No existing database accessed. Full suite delegated to configured GitHub CI PostgreSQL service |
 | Independent reviewer | NOT RUN | Serial diff review / root | — | No separate reviewer invoked for this conflict repair; checked both parent diffs, no tests dropped, no privilege or API contract relaxation |
-| Updated code-head CI | NOT RUN | Await publication | — | Record actual code SHA and run URL in follow-up evidence |
+| Updated code-head CI | PASS | `gh run view 52747507443` / root | 0 | All six required jobs succeeded; release skipped by PR condition |
 
 No new behavior was requested; conflict reproduction was `git merge --no-commit --no-ff origin/main` (exit 1, five conflicted paths). Existing regression suites are retained; no new RED/GREEN behavior cycle claimed. No dependency upgrades.
+
+### Conflict repair publication and CI evidence
+
+- Tested repair commit: `1cdcd4fa6c3743697fb26d70b1c6f16947f2854b` (parents: original PR head and `d0a4d741002b70ddacbbe45c138f8b020f2c56ab`). Corrected the initial draft base SHA to the actual fetched main parent.
+- GitHub reports `MERGEABLE` after publication. No force push or PR merge performed.
+- Local workflow runner: `bash .ai/scripts/check.sh workflow`, root, exit 0; guards/shell-syntax/whitespace PASS.
+- CI API evidence: `bash .ai/scripts/check.sh api`, root, test exit 0 and verify exit 0. Downloaded api-evidence Surefire XML confirms **43 tests, 0 failures, 0 errors, 0 skipped**. PostgreSQL17 service isolated in CI. Local full integration remains BLOCKED as documented, satisfied in CI.
+- CI run: https://github.com/duyaivy/FINZ/actions/runs/52747507443, conclusion success on the exact repair SHA.
+
+| Code-head CI job | Result | Evidence |
+| --- | --- | --- |
+| api | PASS | [CI](https://github.com/duyaivy/FINZ/actions/runs/52747507443/job/163255856537) |
+| tooling | PASS | [CI](https://github.com/duyaivy/FINZ/actions/runs/52747507443/job/163255857006) |
+| admin | PASS | [CI](https://github.com/duyaivy/FINZ/actions/runs/52747507443/job/163255857050) |
+| docker | PASS | [CI](https://github.com/duyaivy/FINZ/actions/runs/52747507443/job/163255857115) |
+| mobile | PASS | [CI](https://github.com/duyaivy/FINZ/actions/runs/52747507443/job/163255857263) |
+| checks | PASS | [CI](https://github.com/duyaivy/FINZ/actions/runs/52747507443/job/163257930909) |
+
+Evidence is committed separately. Final evidence-head SHA/check observations are recorded in the PR body to avoid a self-referential commit SHA. Separate API lint and absent client test/typecheck scripts remain NOT RUN, as described by the configured runners.

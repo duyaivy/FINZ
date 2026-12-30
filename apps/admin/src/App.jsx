@@ -1,68 +1,76 @@
 import { useEffect, useState } from 'react'
+import { AppShell } from './components/AppShell.jsx'
+import { StatusPanel } from './components/StatusPanel.jsx'
+import { DashboardPage } from './pages/DashboardPage.jsx'
+import { ResourceListPage } from './pages/ResourceListPage.jsx'
+import { isKnownPath, normalizePath } from './routes.js'
 import './App.css'
 
-const MODULES = [
-  { id: 'identity', label: 'Identity', hint: 'Đăng nhập, hồ sơ người học' },
-  { id: 'catalog', label: 'Catalog', hint: 'Bài học, video, quiz, thẻ ôn' },
-  { id: 'learning', label: 'Learning', hint: 'Tiến độ và mức thành thạo' },
-  { id: 'personalization', label: 'Personalization', hint: 'Gợi ý bài học tiếp theo' },
-  { id: 'simulation', label: 'Simulation', hint: 'Tổ Ong và nhãn hành vi' },
-  { id: 'admin', label: 'Admin', hint: 'API dành cho web quản trị' },
-]
-
-function App() {
-  const [health, setHealth] = useState(null)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    fetch('/api/health')
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`API trả về ${response.status}`)
-        }
-        return response.json()
-      })
-      .then(setHealth)
-      .catch((err) => setError(err.message))
-  }, [])
-
-  return (
-    <main className="page">
-      <header className="hero">
-        <p className="eyebrow">FinZ Admin</p>
-        <h1>Khung quản trị monorepo</h1>
-        <p className="lead">
-          Web admin gọi API Spring Boot. Backend chạy modular monolith, một ứng dụng
-          với các module nghiệp vụ tách biệt.
-        </p>
-      </header>
-
-      <section className="status">
-        <h2>Trạng thái API</h2>
-        {health ? (
-          <p className="ok">
-            {health.service} đang {health.status} · {health.architecture}
-          </p>
-        ) : (
-          <p className="muted">
-            {error
-              ? `Chưa kết nối được API: ${error}. Hãy chạy apps/api trước.`
-              : 'Đang kiểm tra http://localhost:8080/api/health ...'}
-          </p>
-        )}
-      </section>
-
-      <section className="grid">
-        {MODULES.map((module) => (
-          <article key={module.id} className="card">
-            <h3>{module.label}</h3>
-            <p>{module.hint}</p>
-            <code>/api/{module.id}/health</code>
-          </article>
-        ))}
-      </section>
-    </main>
-  )
+const PAGES = {
+  '/users': {
+    resource: 'users',
+    title: 'Users',
+    columns: [
+      { key: 'name', label: 'Tên' },
+      { key: 'email', label: 'Email' },
+      { key: 'role', label: 'Vai trò' },
+      { key: 'status', label: 'Trạng thái' },
+    ],
+  },
+  '/topics': {
+    resource: 'topics',
+    title: 'Topics',
+    columns: [
+      { key: 'title', label: 'Chủ đề' },
+      { key: 'lessons', label: 'Số bài' },
+      { key: 'status', label: 'Trạng thái' },
+    ],
+  },
+  '/lessons': {
+    resource: 'lessons',
+    title: 'Lessons',
+    columns: [
+      { key: 'title', label: 'Bài học' },
+      { key: 'topic', label: 'Chủ đề' },
+      { key: 'status', label: 'Trạng thái' },
+    ],
+  },
+  '/quizzes': {
+    resource: 'quizzes',
+    title: 'Quizzes',
+    columns: [
+      { key: 'title', label: 'Quiz' },
+      { key: 'questions', label: 'Số câu' },
+      { key: 'status', label: 'Trạng thái' },
+    ],
+  },
 }
 
-export default App
+export default function App() {
+  const [path, setPath] = useState(() => normalizePath(window.location.pathname))
+
+  useEffect(() => {
+    const onPop = () => setPath(normalizePath(window.location.pathname))
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+
+  function navigate(nextPath) {
+    window.history.pushState({}, '', nextPath)
+    setPath(nextPath)
+  }
+
+  const page = PAGES[path]
+
+  return (
+    <AppShell path={path} onNavigate={navigate}>
+      {path === '/' ? <DashboardPage /> : null}
+      {page ? <ResourceListPage key={path} {...page} /> : null}
+      {!isKnownPath(path) ? (
+        <StatusPanel title="Không tìm thấy trang" tone="error">
+          Đường dẫn này không có trong khung quản trị.
+        </StatusPanel>
+      ) : null}
+    </AppShell>
+  )
+}

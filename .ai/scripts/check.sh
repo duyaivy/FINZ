@@ -36,11 +36,12 @@ case "$area" in
     check install npm ci
     if [ "$failed" -eq 0 ]; then
       check lint npm run lint
+      check test npm test
       check build npm run build
     else
       echo 'BLOCKED: lint/build require successful locked dependency installation'
     fi
-    echo 'NOT RUN: test and typecheck scripts are absent; inspect package.json for changes'
+    echo 'NOT RUN: typecheck script is absent; inspect package.json for changes'
     ;;
   mobile)
     cd apps/mobile || exit 1

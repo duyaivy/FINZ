@@ -1,7 +1,7 @@
 {
-  "generated_utc": "2026-12-30T14:55:26.424902+00:00",
+  "generated_utc": "2026-12-30T15:04:17.608509+00:00",
   "graphify_version": "0.9.126",
-  "base_commit": "d5b4995465fe868cc58b3fb6dcb8e23d8a92ad95",
+  "base_commit": "03021d355634561318876ce27323ed3836ad86f2",
   "working_tree": "Source hashes describe the actual tree, including uncommitted setup docs",
   "mode": "deterministic AST + Markdown structure; no model/backend/API calls",
   "nodes": 1131,
@@ -35,7 +35,7 @@
     ".github/workflows/deploy-production.yml": "04843e2dc0350b3c07a9225987f454d82305abeece192943eb802c83367582a9",
     "AGENTS.md": "a878a36de25eb38bb7761e119e1b5043e75ac406c0e8ad2572aafbdd88ecce44",
     "apps/admin/.oxlintrc.json": "9a11085b48d1ea2c1cdd18c3438a669abcc635f5586019e5df87161369af70ef",
-    "apps/admin/package.json": "48f5c249f2da2e77b728dbe98cb226fe5ccc682c32a1d4733349b8163ab5e1db",
+    "apps/admin/package.json": "013527c16abcef0078bc49dca3119a177376bfb97a3c4aa22eda4fcaf05c1e95",
     "apps/admin/README.md": "b9ca58bf158bfe0aabfdc029c12b152499d7efb6800b4fe4ac691fa0c8046ba7",
     "apps/admin/src/api/client.js": "3209674ee260cfd17ad9bcff0523b4c96f3947c9ba3d4a22bb27c0d55863cded",
     "apps/admin/src/api/errors.js": "d9065f8743b8c87c34f22cac393a6725fc2d505ed87c86f5e86a2f8312e3ec71",

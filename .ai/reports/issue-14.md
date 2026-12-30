@@ -74,4 +74,24 @@ Graph commands: `graphify query "PasswordResetService AuthIntegrationTests Ident
 | Local full integration/build | BLOCKED | PostgreSQL prerequisite / root | — | No PostgreSQL server or Docker daemon available in this session; libpq client only. Full suite uses CI disposable PostgreSQL service |
 | Independent reviewer | NOT RUN | Serial review against both parents / root | — | No separate reviewer for conflict repair; checked retained tests, reset allowlist and shared advice, no auth/schema relaxation |
 | Workflow runner | PASS | `bash .ai/scripts/check.sh workflow` / root | 0 | 14 guard tests OK; shell syntax and whitespace PASS |
-| Updated code-head CI | NOT RUN | Await publication | — | Observe exact SHA after push |
+| Updated code-head CI | PASS | `gh run view 52751331627` / root | 0 | All six required jobs success; release skipped by PR condition |
+
+### Conflict repair publication and CI evidence
+
+- Tested repair SHA: `9b0d57d6e49f368bf4e7f15c170bbc45a61f5155`, incorporating main `bce146e951ad90c9a5aa43b09bf94de8bd335350` without rewriting history.
+- GitHub reported MERGEABLE after publication. No PR merge/deployment performed.
+- `bash .ai/scripts/check.sh api`, CI root, test exit 0 and verify exit 0. Downloaded api-evidence Surefire XML: **51 tests, 0 failures, 0 errors, 0 skipped**. PostgreSQL17 is isolated in CI. Local PostgreSQL limitation remains explicit and is covered by successful CI integration/build.
+- CI code-head: https://github.com/duyaivy/FINZ/actions/runs/52751331627, conclusion success on this exact SHA.
+
+| Code-head CI job | Result | Evidence |
+| --- | --- | --- |
+| tooling | PASS | [CI](https://github.com/duyaivy/FINZ/actions/runs/52751331627/job/163268768777) |
+| mobile | PASS | [CI](https://github.com/duyaivy/FINZ/actions/runs/52751331627/job/163268769114) |
+| api | PASS | [CI](https://github.com/duyaivy/FINZ/actions/runs/52751331627/job/163268769119) |
+| admin | PASS | [CI](https://github.com/duyaivy/FINZ/actions/runs/52751331627/job/163268769133) |
+| docker | PASS | [CI](https://github.com/duyaivy/FINZ/actions/runs/52751331627/job/163268769407) |
+| checks | PASS | [CI](https://github.com/duyaivy/FINZ/actions/runs/52751331627/job/163270755492) |
+
+Separate API lint is NOT RUN because none is configured. Live SMTP provider delivery and frontend reset UI remain NOT RUN/outside this backend integration scope. Independent conflict-repair review is NOT RUN; serial review is documented above.
+
+Evidence is committed separately. Final evidence-head SHA, check statuses and links are recorded in the PR body to avoid a self-referential commit SHA.

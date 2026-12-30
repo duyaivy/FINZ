@@ -32,3 +32,13 @@ Interfaces: request(email), reset(token,password); reset TTL cấu hình finz.au
 - [ ] RED tests expired/replay/old after resend/wrong purpose; neutral absent/unverified/blocked; cooldown/cap 5; SMTP rollback; invalid password non-consumption; concurrent reset and refresh.
 - [ ] Implement issuance cap/cooldown under user lock. High-entropy challenge có counter 5 lần theo challenge ID, không khóa cả account; UUID không tồn tại không tạo dữ liệu mới. Cần IP/global gateway rate limit được ghi rõ là deployment boundary, chưa chứng minh tại backend.
 - [ ] Full test+verify, Modulith, graph local, review, evidence, PR Closes #14 và CI. Không merge/deploy.
+
+## PR #79 conflict repair — 2026-12-30
+
+User requested repairing this PR. Resume the existing clean Issue worktree under one lock and integrate main `bce146e951ad90c9a5aa43b09bf94de8bd335350` into the feature branch with a normal merge commit.
+
+- Combine password-reset tests with main's contract and authorization tests; preserve both parent test sets.
+- Retain shared error advice/correlation and method authorization, strict CORS and explicit public reset POST allowlist.
+- Synchronize forgot-password/reset-password operations and Reset schema with existing OpenAPI patterns; preserve all existing operations and schemas.
+- Regenerate graph locally; check compile/unit/modules, workflow and OpenAPI consistency. Local PostgreSQL server unavailable in this session, so run full integration/build on the configured CI PostgreSQL service.
+- Publish normally, record code-head CI in a separate evidence commit, then inspect final-head CI.

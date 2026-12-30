@@ -22,7 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
-@Import(AuthIntegrationTests.MailConfig.class)
+@Import({AuthIntegrationTests.MailConfig.class, AuthIntegrationTests.AuthorizationProbe.class, AuthIntegrationTests.GuardedData.class, AuthIntegrationTests.ContractProbe.class})
 class AuthIntegrationTests {
     @LocalServerPort int port;
     @Autowired JdbcTemplate jdbc;
@@ -220,14 +220,20 @@ class AuthIntegrationTests {
         }
         assertThat(jdbc.queryForObject("select count(*) from users",Integer.class)).isEqualTo(1);
     }
+    JsonNode withoutCorrelation(Reply reply) {
+        var body = (tools.jackson.databind.node.ObjectNode) reply.body().deepCopy();
+        body.remove("correlationId");
+        return body;
+    }
     @Test void loginIsGenericForBadPasswordAbsentUnverifiedAndBlocked() throws Exception {
         register("a@example.com"); var absent=login("absent@example.com");
-        assertThat(absent.status()).isEqualTo(401); assertThat(login("a@example.com").body()).isEqualTo(absent.body());
+        assertThat(absent.status()).isEqualTo(401);
+        assertThat(withoutCorrelation(login("a@example.com"))).isEqualTo(withoutCorrelation(absent));
         verify(verificationToken());
-        assertThat(post("login",Map.of("email","a@example.com","password","wrong")).body()).isEqualTo(absent.body());
+        assertThat(withoutCorrelation(post("login",Map.of("email","a@example.com","password","wrong")))).isEqualTo(withoutCorrelation(absent));
         for(String status:List.of("suspended","disabled")) {
             jdbc.update("update users set status=?::user_status",status);
-            assertThat(login("a@example.com").body()).isEqualTo(absent.body());
+            assertThat(withoutCorrelation(login("a@example.com"))).isEqualTo(withoutCorrelation(absent));
         }
     }
     @Test void loginAccessRotationAndLogout() throws Exception {
@@ -407,4 +413,133 @@ class AuthIntegrationTests {
         }
         assertThat(request("GET","/api/auth/me",null,field(login,"accessToken")).status()).isEqualTo(401);
     }
+    @TestConfiguration
+    static class AuthorizationProbe {
+        @Bean ProbeController authorizationProbe(GuardedData service) { return new ProbeController(service); }
+    }
+    static class GuardedData {
+        @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('ROLE_admin')")
+        public Map<String,String> admin() { return Map.of("result","admin content"); }
+        @org.springframework.security.access.prepost.PreAuthorize("@ownership.isOwner(#ownerId)")
+        public Map<String,UUID> privateData(UUID ownerId) { return Map.of("ownerId",ownerId); }
+    }
+    @org.springframework.boot.test.context.TestComponent
+    @org.springframework.web.bind.annotation.RestController
+    static class ProbeController {
+        private final GuardedData service;
+        ProbeController(GuardedData service) { this.service=service; }
+        @org.springframework.web.bind.annotation.GetMapping("/api/authorization-probe/admin")
+        Map<String,String> admin() { return service.admin(); }
+        @org.springframework.web.bind.annotation.GetMapping("/api/authorization-probe/private/{ownerId}")
+        Map<String,UUID> privateData(@org.springframework.web.bind.annotation.PathVariable UUID ownerId) { return service.privateData(ownerId); }
+    }
+    @Test void methodAuthorizationRejectsIdorAndAdminPrivateDataBypass() throws Exception {
+        verified("owner@example.com");var owner=login("owner@example.com");String ownerToken=field(owner,"accessToken");
+        UUID ownerId=jdbc.queryForObject("select id from users where email='owner@example.com'",UUID.class);
+        String path="/api/authorization-probe/private/"+ownerId;
+        assertThat(request("GET",path,null,null).status()).isEqualTo(401);
+        assertThat(request("GET",path,null,ownerToken).status()).isEqualTo(200);
+        assertThat(request("GET","/api/authorization-probe/admin",null,ownerToken).status()).isEqualTo(403);
+        verified("other@example.com");String otherToken=field(login("other@example.com"),"accessToken");
+        assertThat(request("GET",path,null,otherToken).status()).isEqualTo(403);
+        jdbc.update("update users set role='admin' where email='other@example.com'");
+        String adminToken=field(login("other@example.com"),"accessToken");
+        assertThat(request("GET","/api/authorization-probe/admin",null,adminToken).status()).isEqualTo(200);
+        assertThat(request("GET",path,null,adminToken).status()).isEqualTo(403);
+        assertThat(request("GET","/api/auth/me",null,otherToken).status()).isEqualTo(401);
+    }
+    @Test void corsPreflightAllowsOnlyConfiguredOriginsWithoutCredentials() throws Exception {
+        for(String origin:List.of("http://localhost:5173","https://untrusted.example")) {
+            var r=http.send(HttpRequest.newBuilder(URI.create("http://localhost:"+port+"/api/auth/me"))
+                .header("Origin",origin).header("Access-Control-Request-Method","GET")
+                .header("Access-Control-Request-Headers","authorization,x-correlation-id").method("OPTIONS",HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.ofString());
+            assertThat(r.statusCode()).isEqualTo(origin.contains("untrusted")?403:200);
+            if(r.statusCode()==200) assertThat(r.headers().firstValue("Access-Control-Allow-Origin")).contains(origin);
+            else assertThat(r.headers().firstValue("Access-Control-Allow-Origin")).isEmpty();
+            assertThat(r.headers().firstValue("Access-Control-Allow-Credentials")).isEmpty();
+        }
+    }
+    @Test void disabledAccountsAndRevokedSessionsCannotAccessMethods() throws Exception {
+        verified("a@example.com");var first=login("a@example.com");var second=login("a@example.com");
+        assertThat(post("logout",Map.of("refreshToken",field(first,"refreshToken"))).status()).isEqualTo(204);
+        assertThat(request("GET","/api/auth/me",null,field(first,"accessToken")).status()).isEqualTo(401);
+        assertThat(request("GET","/api/auth/me",null,field(second,"accessToken")).status()).isEqualTo(200);
+        jdbc.update("update users set status='disabled'");
+        assertThat(request("GET","/api/auth/me",null,field(second,"accessToken")).status()).isEqualTo(401);
+        assertThat(post("refresh",Map.of("refreshToken",field(second,"refreshToken"))).status()).isEqualTo(401);
+    }
+    @org.springframework.boot.test.context.TestComponent
+    @org.springframework.web.bind.annotation.RestController
+    static class ContractProbe {
+        @org.springframework.web.bind.annotation.GetMapping("/api/contract-types/{id}")
+        String typed(@org.springframework.web.bind.annotation.PathVariable UUID id,
+                @org.springframework.web.bind.annotation.RequestParam int size) { return id.toString(); }
+        @jakarta.validation.constraints.NotNull
+        @org.springframework.web.bind.annotation.GetMapping("/api/contract-invalid-return")
+        String invalidReturn() { return null; }
+
+        @org.springframework.web.bind.annotation.GetMapping("/api/contract-probe/{kind}")
+        void fail(@org.springframework.web.bind.annotation.PathVariable String kind) {
+            if (kind.equals("conflict")) throw new org.springframework.dao.DataIntegrityViolationException("private database detail");
+            if (kind.equals("forbidden")) throw new org.springframework.security.access.AccessDeniedException("private policy");
+            throw new IllegalStateException("private database detail");
+        }
+    }
+
+    @Test void correlationCoversValidationSecurityAndHealth() throws Exception {
+        var invalid=post("register",Map.of("email","broken","password","secret","displayName","Learner"));
+        assertThat(invalid.status()).isEqualTo(400);
+        assertThat(invalid.headers().firstValue("X-Correlation-ID")).isPresent();
+        assertThat(invalid.body().path("correlationId").asText()).isEqualTo(invalid.headers().firstValue("X-Correlation-ID").orElseThrow());
+        assertThat(invalid.body().path("errors").isArray()).isTrue();
+        assertThat(invalid.body().toString()).doesNotContain("broken","secret","stackTrace");
+        for(var path:List.of("/api/auth/me","/api/admin/users")) {
+            var denied=request("GET",path,null,null);
+            assertThat(denied.status()).isEqualTo(401);
+            assertThat(denied.body().path("correlationId").asText()).isEqualTo(denied.headers().firstValue("X-Correlation-ID").orElseThrow());
+        }
+        String id="19f75f41-ea70-42f5-8aac-c0b508736221";
+        var b=HttpRequest.newBuilder(URI.create("http://localhost:"+port+"/api/health")).header("X-Correlation-ID",id).GET().build();
+        var health=http.send(b,HttpResponse.BodyHandlers.ofString());
+        assertThat(health.statusCode()).isEqualTo(200);
+        assertThat(health.headers().firstValue("X-Correlation-ID")).contains(id);
+        var bad=HttpRequest.newBuilder(URI.create("http://localhost:"+port+"/api/health")).header("X-Correlation-ID","untrusted arbitrary value").GET().build();
+        var replaced=http.send(bad,HttpResponse.BodyHandlers.ofString());
+        assertThat(replaced.headers().firstValue("X-Correlation-ID")).isPresent();
+        assertThat(UUID.fromString(replaced.headers().firstValue("X-Correlation-ID").orElseThrow())).isNotNull();
+    }
+
+    @Test void standardizesMvcAndSecurityErrorsWithoutInternalDetails() throws Exception {
+        verified("contract@example.com");String token=field(login("contract@example.com"),"accessToken");
+        var paths=Map.of("/api/missing",404,"/api/contract-probe/conflict",409,"/api/contract-probe/server",500,"/api/contract-probe/forbidden",403);
+        for(var entry:paths.entrySet()) {
+            var r=request("GET",entry.getKey(),null,token);
+            assertThat(r.status()).isEqualTo(entry.getValue());
+            assertThat(r.body().path("correlationId").asText()).isEqualTo(r.headers().firstValue("X-Correlation-ID").orElseThrow());
+            assertThat(r.body().toString()).doesNotContain("private","Exception","stackTrace");
+            assertThat(r.headers().firstValue("Cache-Control")).contains("no-store");
+        }
+        var admin=request("GET","/api/admin/users",null,token);
+        assertThat(admin.status()).isEqualTo(403);
+        assertThat(admin.body().path("correlationId").asText()).isEqualTo(admin.headers().firstValue("X-Correlation-ID").orElseThrow());
+        assertThat(request("PUT","/api/auth/me",Map.of(),token).status()).isEqualTo(405);
+        var unsupported=HttpRequest.newBuilder(URI.create("http://localhost:"+port+"/api/auth/login")).header("Content-Type","text/plain").POST(HttpRequest.BodyPublishers.ofString("secret")).build();
+        assertThat(http.send(unsupported,HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(415);
+    }
+
+    @Test void malformedTypedInputsAre400AndInvalidReturnValueIs500() throws Exception {
+        verified("types@example.com");String token=field(login("types@example.com"),"accessToken");
+        String uuid="29aeed35-c1cf-4b5d-bb32-2b47e60f9565";
+        for(String path:List.of("/api/contract-types/not-a-uuid?size=20","/api/contract-types/"+uuid+"?size=not-a-number")) {
+            var r=request("GET",path,null,token);
+            assertThat(r.status()).isEqualTo(400);
+            assertThat(r.body().path("code").asText()).isEqualTo("INVALID_REQUEST");
+            assertThat(r.body().toString()).doesNotContain("not-a-uuid","not-a-number","Exception");
+        }
+    }
+    @Test void invalidControllerReturnIs500() throws Exception {
+        verified("return@example.com");String token=field(login("return@example.com"),"accessToken");
+        assertThat(request("GET","/api/contract-invalid-return",null,token).status()).isEqualTo(500);
+    }
+
 }

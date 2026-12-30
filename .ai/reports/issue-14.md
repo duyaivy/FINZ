@@ -56,3 +56,22 @@ Lần full suite đầu FAIL: fixture expiry đặt expires_at trước created_
 - Gateway cần IP/global rate limits; backend có account issuance limit và per-challenge attempt cap, không thay thế capacity protection nhiều instance. Generic response không chứng minh constant-time (SMTP đồng bộ).
 - SMTP acceptance trước DB commit lỗi có thể gửi token không dùng được; resend là recovery, không có outbox trong schema. Cleanup lịch sử challenge/session và frontend reset UI chưa thuộc task này.
 - Hai POST reset cần bổ sung vào OpenAPI khi tích hợp #7; Auth docs tại nhánh này mô tả đầy đủ request/response. Các PR cùng sửa AuthIntegrationTests/IdentitySecurity/graph; tích hợp cần giữ cả thay đổi, không merge/deploy ở đây.
+
+## PR #79 conflict repair — 2026-12-30
+
+This section supersedes the historical integration warnings and validation results above for the updated branch. Original PR head: `4bb7baee856b72ca1ab7b6e9ed52ba12c58fd86f`; incorporated main: `bce146e951ad90c9a5aa43b09bf94de8bd335350`.
+
+Conflict reproduction: `git merge --no-commit --no-ff origin/main`, root, exit 1 (AuthIntegrationTests plus three graph artifacts). Combined both test sections and retained the automatically merged test imports. Shared ApiErrors/AuthFailure handling, method authorization/ownership, strict CORS/correlation and the two explicit public reset POSTs are retained. No original migrations or existing security tests were weakened. Added the two reset operations and Reset schema to OpenAPI and updated the auth documentation integration note. No new runtime behavior was requested, so no new behavior RED/GREEN cycle is claimed.
+
+Graph commands: `graphify query "PasswordResetService AuthIntegrationTests IdentitySecurity AuthDtos" --graph graphify-out/graph.json --depth 1 --budget 1800` and `graphify query "openapi contract AuthController" --graph graphify-out/graph.json --depth 1 --budget 1200`. Cross-checked actual test/controller/DTO/security/service/store/mail/migration source. Restored the HEAD graph snapshot for querying while graph files had conflict markers, then regenerated from the resolved tree with `bash .ai/scripts/graph.sh`.
+
+| Check | Result | Command / cwd | Exit | Evidence |
+| --- | --- | --- | --- | --- |
+| Compile production/tests and unit/module regression | PASS | `JAVA_HOME=<Java21> bash mvnw -B -Dtest=ModularityTests,CorsConfigTests,PageContractTests test` / apps/api | 0 | 6 tests, 0 failures/errors/skipped; BUILD SUCCESS |
+| Parent regression preservation | PASS | Compare @Test methods against both Git parents / root | 0 | All 31 PR methods and all 30 main methods retained; 38 combined integration methods |
+| OpenAPI consistency | PASS | Parse JSON, resolve local refs, check operationIds and compare existing paths/schemas with main / root | 0 | Existing operations/schemas unchanged; both reset POSTs public, matching DTOs, 202/204 and shared errors/correlation documented |
+| Graph regeneration | PASS | `bash .ai/scripts/graph.sh`; `python3 .ai/scripts/validate_graph.py` / root | 0 | Before evidence updates: 1068 nodes / 1813 edges; local deterministic extraction, relative source paths, no private/cache/browser artifacts staged |
+| Local full integration/build | BLOCKED | PostgreSQL prerequisite / root | — | No PostgreSQL server or Docker daemon available in this session; libpq client only. Full suite uses CI disposable PostgreSQL service |
+| Independent reviewer | NOT RUN | Serial review against both parents / root | — | No separate reviewer for conflict repair; checked retained tests, reset allowlist and shared advice, no auth/schema relaxation |
+| Workflow runner | PASS | `bash .ai/scripts/check.sh workflow` / root | 0 | 14 guard tests OK; shell syntax and whitespace PASS |
+| Updated code-head CI | NOT RUN | Await publication | — | Observe exact SHA after push |

@@ -21,6 +21,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Configuration
+@org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
 @EnableConfigurationProperties(AuthProperties.class)
 class IdentitySecurity {
     @Bean Clock authClock() { return Clock.systemUTC(); }
@@ -68,7 +69,6 @@ class IdentitySecurity {
             .build();
     }
     private static void error(jakarta.servlet.http.HttpServletResponse response,int status,String code) throws java.io.IOException {
-        response.setStatus(status);response.setContentType("application/json");response.setHeader("Cache-Control","no-store");
-        response.getWriter().write("{\"code\":\""+code+"\",\"message\":\"Request could not be authorized\"}");
+        com.finz.shared.api.ApiError.write(response,status,code);
     }
 }

@@ -1,0 +1,13 @@
+# Hợp đồng REST API
+
+Nguồn máy đọc được: [OpenAPI 3.1](openapi.json). Import vào Swagger Editor/Postman hoặc công cụ mock OpenAPI; chọn operation có `x-implementation: proposed-review-required` để phát triển UI bằng mock. Những operation này chưa có backend và cần BA/FE/MB review trước khi triển khai. Auth đang chạy được đánh dấu `implemented`; chi tiết session/email nằm trong [Auth](auth.md). Review của FE/MB chưa diễn ra, không coi tài liệu là đã được phê duyệt.
+
+API nghiệp vụ mới dùng `/api/v1`. Giữ nguyên `/api/auth/**`, `/api/health`, `/api/{module}/health` và `/actuator/health` để không phá client hiện có. Bản v1 không tự thêm alias cho Auth. JSON camelCase, UUID chuỗi, thời điểm mới dùng RFC3339 UTC, role cố định `user`/`admin`. DTO request riêng, reject unknown properties; response không serialize entity/database row.
+
+Thành công trả DTO trực tiếp; tạo challenge 202 thông báo trung tính, thao tác không có nội dung 204. Lỗi luôn có `{code,message,correlationId,errors}`. `errors` là mảng `{field,code}`, chỉ mô tả tên field và mã lỗi, không chứa giá trị đầu vào. Client dựa vào `code` để dịch thông báo; không phân tích `message`. Các mã hiện có: 400 INVALID_REQUEST/INVALID_CHALLENGE, 401 INVALID_CREDENTIALS, 403 FORBIDDEN, 404 NOT_FOUND, 409 CONFLICT, 405 METHOD_NOT_ALLOWED, 415 UNSUPPORTED_MEDIA_TYPE, 500 INTERNAL_ERROR, 503 SERVICE_UNAVAILABLE. Không trả stack trace, nội dung SQL, token hay password. Mọi lỗi có `Cache-Control: no-store`.
+
+Mỗi request có `X-Correlation-ID` UUID, được echo nếu hợp lệ hoặc sinh mới. Header cũng có trên health và lỗi security trước MVC; cùng ID trong body lỗi và MDC `correlationId`. Không đưa token, email hoặc giá trị tùy ý vào header này. Với browser, CORS expose header này để đọc được từ JavaScript. Client có thể cung cấp correlation ID khi báo lỗi.
+
+List mới nhận `page` từ 0, `size` mặc định 20, giới hạn 1–100. Query thiếu dùng mặc định; sai kiểu, số âm hoặc quá giới hạn trả 400. Dùng `PageRequest` trước khi query và `PageResponse<T>` trả `{items,page,size,totalElements,totalPages}`. Endpoint phải chọn sort ổn định với khóa ID làm tie-breaker, whitelist field sort/filter nếu hỗ trợ; không đưa raw sort vào SQL. Offset tính bằng long. Page vượt cuối trả items rỗng; dataset rỗng có totalPages=0. Chưa có list nghiệp vụ production trong phạm vi #7.
+
+Learning mock mô tả tiến độ thuộc người dùng hiện tại, không nhận userId do client cấp. Quiz mock tách questionType và displayType, không trả đáp án đúng trước nộp; điểm/giải thích chỉ từ server sau submit. Các display type và quy tắc completion/pass vẫn là đề xuất chờ BA-02; issue nghiệp vụ chịu trách nhiệm locking/idempotency và điều kiện mở khóa. Không coi ví dụ mock là nghiệm thu hành vi Learning/Quiz.

@@ -12,12 +12,12 @@
 - Superpowers skills không có trong môi trường Cursor này; review cuối do cùng agent thực hiện và ghi rõ giới hạn.
 
 ## Acceptance checklist
-- [ ] Navigation Dashboard/Users/Topics/Lessons/Quizzes, layout responsive, loading/empty/error.
-- [ ] API base URL theo env, HTTP client, 401/403, pagination, form validation.
-- [ ] Mock theo hợp đồng OpenAPI/PageResponse; không lưu refresh token ở nơi dễ lộ.
-- [ ] Build thành công, route và error states hoạt động, không hardcode secret.
-- [ ] Component dùng chung, responsive, accessibility cơ bản.
-- [ ] Có test cho client, pagination, validation và mock.
+- [x] Navigation Dashboard/Users/Topics/Lessons/Quizzes, layout responsive, loading/empty/error.
+- [x] API base URL theo env, HTTP client, 401/403, pagination, form validation.
+- [x] Mock theo hợp đồng OpenAPI/PageResponse; không lưu refresh token ở nơi dễ lộ.
+- [x] Build thành công, route và error states hoạt động, không hardcode secret.
+- [x] Component dùng chung, responsive, accessibility cơ bản.
+- [x] Có test cho client, pagination, validation và mock.
 
 ## Review Focus
 - 401/403 dựa vào HTTP status và `code`, không dựa vào `message`.

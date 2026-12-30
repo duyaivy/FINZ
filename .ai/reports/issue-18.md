@@ -3,7 +3,7 @@
 - URL Issue: https://github.com/duyaivy/FINZ/issues/18
 - Agent / ngày thực hiện: Cursor Grok / 2026-12-30
 - Nhánh / worktree: `ai/issue-18-fe-01-p0-sprint-1-admin-shell-v-shared-api-client` / `.ai/worktrees/ai-issue-18-fe-01-p0-sprint-1-admin-shell-v-shared-api-client`
-- Kết quả tổng thể: PASS cho phần khung admin local; PR/CI và review người còn NOT RUN ở bản nháp này
+- Kết quả tổng thể: PASS cho khung admin và CI của commit mã nguồn; review người vẫn NOT RUN
 
 ## Tiêu chí nghiệm thu
 
@@ -14,7 +14,7 @@
 | Mock theo OpenAPI/`PageResponse`; không lưu refresh token ở nơi dễ lộ | PASS | Mock trả `{items,page,size,totalElements,totalPages}`. Quiz mock không có `correct`/`explanation`. `localStorage` và `sessionStorage` rỗng. Access token chỉ ở bộ nhớ. Auth hiện tại không dùng cookie HttpOnly. |
 | Build thành công, route và error states hoạt động, không hardcode secret | PASS | `bash .ai/scripts/check.sh admin` PASS install/lint/test/build. `.env.example` chỉ có `VITE_API_BASE_URL` và `VITE_USE_MOCK`. Dashboard hiện “Không kết nối được API” khi API local không chạy. |
 | Component dùng chung, responsive, accessibility cơ bản | PASS | `AppShell`, `StatusPanel`, `Pagination`, `FilterForm`. Có skip link, `aria-current`, `aria-invalid`, `role="alert"`/`status`, `lang="vi"`. |
-| PR được review, có hướng dẫn/test tương ứng, không commit secret | NOT RUN | Test và README đã có. PR chưa tạo ở bản nháp. Review người chưa diễn ra. Superpowers reviewer riêng không có trong môi trường này. |
+| PR được review, có hướng dẫn/test tương ứng, không commit secret | NOT RUN | Test, README và PR đã có. Review người chưa diễn ra. Superpowers reviewer riêng không có trong môi trường này. Không commit secret. |
 
 ## Phân tích kiến trúc ban đầu
 
@@ -72,7 +72,7 @@ Review cùng agent đã sửa: lint `set-state-in-effect`; 5xx không có `code`
 | --- | --- | --- | --- | --- |
 | Kiểm thử RED | NOT RUN | `node --test tests` trong `apps/admin` | — | Phiên trước ghi nhận RED `ERR_MODULE_NOT_FOUND` khi chưa có module. Log gốc không còn trong phần tiếp tục này nên không ghi PASS. |
 | Kiểm thử GREEN | PASS | `npm test` / `apps/admin` | 0 | 10 pass, 0 fail. Trích: `✔ client maps 401 and 403 from status and code without using the message` |
-| Kiểm thử đơn vị | PASS | `bash .ai/scripts/check.sh admin` tại worktree root | 0 | `PASS test 0` lúc `20261230T145409Z-admin-395`. 10 tests, duration_ms 129.0667 |
+| Kiểm thử đơn vị | PASS | `bash .ai/scripts/check.sh admin` tại worktree root; CI admin job | 0 | Local: `PASS test 0` lúc `20261230T150355Z-admin-992`. CI Node 24: 10 pass, 0 fail, duration_ms 118.62822 |
 | Kiểm thử tích hợp | NOT RUN | — | — | Không có suite integration admin. Health live chưa chạy vì API local không bật. |
 | Lint | PASS | `npm run lint` qua `check.sh admin` | 0 | oxlint không báo lỗi |
 | Kiểm tra kiểu dữ liệu | NOT RUN | — | — | `package.json` không có script typecheck, không có tsconfig |
@@ -85,10 +85,10 @@ Review cùng agent đã sửa: lint `set-state-in-effect`; 5xx không có `code`
 
 ## Commit, PR và CI
 
-- SHA commit mã nguồn đã kiểm thử: NOT RUN
+- SHA commit mã nguồn đã kiểm thử: `0f95d06664b1bee3d1009f87ae02874204f88256` (thay thế `03021d355634561318876ce27323ed3836ad86f2` sau khi sửa lệnh test cho Node 24)
 - Commit evidence: xem lịch sử PR; không ghi SHA của chính commit chứa báo cáo vào báo cáo đó
-- URL Pull Request: NOT RUN
-- Trạng thái GitHub CI / SHA đã quan sát / liên kết kiểm tra: NOT RUN
+- URL Pull Request: https://github.com/duyaivy/FINZ/pull/80
+- Trạng thái GitHub CI / SHA đã quan sát / liên kết kiểm tra: PASS trên `0f95d06664b1bee3d1009f87ae02874204f88256`. Run https://github.com/duyaivy/FINZ/actions/runs/52776583417. `admin` PASS, `api` PASS, `mobile` PASS, `docker` PASS, `tooling` PASS, `checks` PASS. Run trước https://github.com/duyaivy/FINZ/actions/runs/52775517685 FAIL vì `node --test tests` trên Node 24 báo `Cannot find module '.../apps/admin/tests'`.
 
 ## Rủi ro và giới hạn còn lại
 
@@ -99,5 +99,6 @@ Review cùng agent đã sửa: lint `set-state-in-effect`; 5xx không có `code`
 - Typecheck NOT RUN.
 - `graph.sh` BLOCKED trên Windows PE launcher; graph được dựng bằng pipeline tương đương.
 - Superpowers skills không có; review do cùng agent.
-- PR review và CI còn chờ bước publish.
+- Review người trên PR vẫn chờ.
+- CI evidence-head sẽ được ghi ở phần thân PR sau commit báo cáo này.
 - Không merge, không deploy.

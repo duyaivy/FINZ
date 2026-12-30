@@ -2,7 +2,7 @@
 
 - URL: https://github.com/duyaivy/FINZ/issues/14
 - Agent/ngày: Codex, 2026-12-29; nhánh ai/issue-14-be-13-p1-sprint-1-kh-i-ph-c-m-t-kh-u.
-- Tổng thể local: PASS; PR/CI chưa xuất bản ở evidence draft này.
+- Tổng thể local: PASS; code-head CI PASS; final evidence-head được cập nhật ở PR body.
 
 ## Tiêu chí nghiệm thu
 
@@ -45,9 +45,9 @@ Lần full suite đầu FAIL: fixture expiry đặt expires_at trước created_
 
 ## Commit, PR và CI
 
-- SHA mã nguồn đã kiểm thử: NOT RUN — điền evidence commit sau code commit.
-- PR: NOT RUN — draft trước xuất bản.
-- CI: NOT RUN — draft trước xuất bản.
+- SHA mã nguồn đã kiểm thử: a06005431f9029f24062ed2ab326f8415a12021f (nội dung khớp full suite39 tests trước commit).
+- PR: https://github.com/duyaivy/FINZ/pull/79.
+- CI code-head: PASS — https://github.com/duyaivy/FINZ/actions/runs/52564443065 trên SHA a06005431f9029f24062ed2ab326f8415a12021f; api/admin/mobile/docker/tooling/checks SUCCESS, release SKIPPED đúng điều kiện PR. CI evidence-head sẽ được quan sát và ghi ở PR body.
 
 ## Rủi ro, giới hạn và minor deferred
 

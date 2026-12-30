@@ -1,4 +1,4 @@
-# Graph Report - ai-issue-14-be-13-p1-sprint-1-kh-i-ph-c-m-t-kh-u  (2026-12-29)
+# Graph Report - ai-issue-14-be-13-p1-sprint-1-kh-i-ph-c-m-t-kh-u  (2026-12-30)
 
 ## Corpus Check
 - cluster-only mode — file stats not available
@@ -9,7 +9,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c4d08842`
+- Built from commit: `a0600543`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

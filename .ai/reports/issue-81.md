@@ -127,10 +127,10 @@ Coordinator chạy lại `bash mvnw -B -Dtest=LearningMigrationSafetyTests test`
 
 ## Commit, PR và CI
 
-- SHA baseline đã kiểm thử cùng working diff: `d5b4995465fe868cc58b3fb6dcb8e23d8a92ad95`; chưa có code commit mới ở handoff tác vụ.
-- Commit mã nguồn / evidence: NOT RUN — coordinator quản lý commit/publication.
-- URL Pull Request: NOT RUN — coordinator cập nhật sau review/publish.
-- GitHub CI / SHA quan sát: NOT RUN — chưa có PR/head mới từ tác vụ này; local PASS không được coi là CI PASS.
+- SHA commit mã nguồn đã kiểm thử: `fc11f0c106759700ad1bea544a1b9191ba1857bc`; coordinator chạy lại focused5/5 trên chính commit này (exit0).
+- Commit mã nguồn: `fc11f0c`; evidence được commit riêng, không ghi SHA của chính commit chứa report.
+- URL Pull Request: https://github.com/duyaivy/FINZ/pull/85 — draft để BE/PO review.
+- GitHub CI code SHA `fc11f0c106759700ad1bea544a1b9191ba1857bc`: **PASS** — api/admin/mobile/docker/tooling/checks đều SUCCESS, [run53002513437](https://github.com/duyaivy/FINZ/actions/runs/53002513437). Release SKIPPED đúng pull_request, không deploy/merge. Final-head observations được ghi trong PR body sau evidence commit.
 
 ## Rủi ro và giới hạn còn lại
 
@@ -138,3 +138,5 @@ Coordinator chạy lại `bash mvnw -B -Dtest=LearningMigrationSafetyTests test`
 - **BLOCKED** test migration0.5 fresh/populated và runtime retry/concurrency/XP/video/game/review: chưa có approved migration/service. Test baseline không chứng minh các ca này PASS.
 - **NOT RUN** DBML v4 / DB production clone / backup-restore thực tế: chưa có nguồn hoặc quyền/dữ liệu bàn giao; audit dùng SQL tham chiếu thật trong repo.
 - Không có bảng mới, migration mới, đổi lịch sử, merge/deploy hoặc thay dữ liệu ngoài DB test. Container test giữ chạy cho coordinator hoàn tất kiểm tra #9 rồi tự dọn tài nguyên test theo kế hoạch.
+
+Lock vẫn giữ tại thời điểm báo cáo vì D81-01..06 đang BLOCKED; PR draft là tài liệu review, chưa phải phê duyệt thiết kế hoặc lệnh triển khai.

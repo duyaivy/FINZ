@@ -3,7 +3,7 @@
 - URL Issue: https://github.com/duyaivy/FINZ/issues/9
 - Agent / ngày thực hiện: Codex, 2026-12-31 UTC; người dùng xác nhận bàn giao branch/worktree/lock từ phiên trước.
 - Nhánh: `ai/issue-9-be-06-p0-sprint-1-profile-v-onboarding-c-nh`; worktree riêng cùng tên trong `.ai/worktrees/`.
-- Kết quả tổng thể: BLOCKED — phần onboarding được kiểm chứng; P31 recommendation engine thuộc #15 và các module học tập phụ thuộc vẫn ghi rõ phạm vi; các bước kiểm chứng bổ sung được ghi bên dưới. Không coi nội dung này là duyệt public rollout.
+- Kết quả tổng thể: BLOCKED — phần onboarding được kiểm chứng; P31 recommendation engine thuộc #15 và các module học tập phụ thuộc vẫn ghi rõ phạm vi; phần projection đã PASS P31 và64 tests; recommendation engine/full learning vẫn là dependency như bảng bên dưới. Không coi nội dung này là duyệt public rollout.
 
 ## Tiêu chí nghiệm thu
 
@@ -31,7 +31,7 @@ Baseline `d5b4995465fe868cc58b3fb6dcb8e23d8a92ad95`, PostgreSQL V1–V4, 24 bả
 - Một thử `--depth 0` bị CLI từ chối; không dùng đầu ra đó làm bằng chứng kiến trúc.
 - `graphify explain apps_api_src_main_java_com_finz_identity_internal_onboardingservice_onboardingservice --graph graphify-out/graph.json` xác nhận service nối controller và public learning projection; tên ngắn bị ambiguous nên dùng full node ID.
 - `graphify path apps_api_src_main_java_com_finz_identity_api_onboardingcontroller_onboardingcontroller apps_api_src_main_java_com_finz_learning_api_learningoverview_learningoverview --graph graphify-out/graph.json`: đối chiếu dependency chain bằng source.
-- Rebuild/validate PASS: 1148 nodes/2042 edges; graph1,206,926 bytes so với1,051,867 baseline (~14.7% tăng); failed_sources=[]; paths tương đối, không có .env/.aws/local; cache/browser artifacts ignored.
+- Rebuild/validate sau P31 PASS: 1150 nodes/2048 edges; graph1,211,485 bytes so với1,051,867 baseline (~15.2% tăng); source_sha256134, failed_sources=[]; paths tương đối, không có .env/.aws/local; cache/browser artifacts ignored.
 
 ## Kế hoạch và triển khai
 
@@ -63,16 +63,16 @@ DB disposable PostgreSQL17.11, port127.0.0.1:55438, database riêng `finz_issue9
 | API lint/typecheck riêng | NOT RUN | — | — | Không có plugin/check riêng; Java compile nằm trong Maven |
 | Admin kiểm tra | NOT RUN | — | — | Không đổi app/admin hoặc API health đang dùng; đã đọc call site |
 | Mobile adapter/backend thật | PASS | Flutter smoke của #52 gọi JAR #9/PostgreSQL17.11 qua loopback | 0 | `+1: All tests passed!`; nháp/restore/confirm, retry không tăng revision/XP, stale409/invalid422, A/B isolation, chỉnh goals giữ37XP. Không phải emulator/device end-to-end |
-| Workflow / whitespace / graph / OpenAPI refs | PASS | `bash .ai/scripts/check.sh workflow`; `bash .ai/scripts/graph.sh`; `python3 .ai/scripts/validate_graph.py`; Python resolve mọi `$ref` local trong OpenAPI | 0 | Guards/shell syntax/whitespace PASS; graph integrity+current source hashes+all FINZ scopes PASS1148/2042; tất cả refs tồn tại |
+| Workflow / whitespace / graph / OpenAPI refs | PASS | `bash .ai/scripts/check.sh workflow`; `bash .ai/scripts/graph.sh`; `python3 .ai/scripts/validate_graph.py`; Python resolve mọi `$ref` local trong OpenAPI | 0 | Guards/shell syntax/whitespace PASS; graph integrity+current source hashes+all FINZ scopes PASS1150/2048; tất cả refs tồn tại |
 | Fresh reviewer / bảo mật / toàn diff | PASS | Reviewer độc lập đọc toàn feature + root kiểm chứng finding | — | Không finding Critical/Important còn lại; malformed revision/confirm đã RED→GREEN, không thay guard/bỏ test |
 | RED→GREEN binding revision/confirm | PASS | Focused HTTP regression rồi full API63 test+verify | 1→0 | RED `expected422 but200`; strict integral-number/boolean validation GREEN, không ghi payload sai |
 
 ## Commit, PR và CI
 
-- SHA commit mã nguồn hiện hành: NOT RUN — chuẩn bị commit test P31, working diff đã PASS64 tests/verify. SHA trước `b85933b161837aa3331de0301b2fc204dcd894f8` đã được kiểm chứng14 focused +63 full trước phần P31; sẽ được supersede rõ ở evidence commit tiếp theo.
+- SHA commit mã nguồn đã kiểm thử hiện hành: `3afc2389c6ad107130b87166d59fe922eb180559` (supersedes `b85933b161837aa3331de0301b2fc204dcd894f8`). Full64 test/verify PASS trên cùng nội dung trước commit; focused P31 chạy lại đúng commit3afc238 exit0, 1 test/0 failures/errors/skips. Production code không thay so với b85933b; thêm characterization test và đính chính tài liệu.
 - Commit evidence: thực hiện riêng sau code commit, không ghi SHA của chính commit chứa report.
 - URL Pull Request: https://github.com/duyaivy/FINZ/pull/86 — draft, chờ dependency/tiêu chí thiếu.
-- GitHub CI SHA trước (lịch sử) `b85933b161837aa3331de0301b2fc204dcd894f8`: **PASS** — api/admin/mobile/docker/tooling/checks SUCCESS; [run53002979911](https://github.com/duyaivy/FINZ/actions/runs/53002979911). Release SKIPPED đúng pull_request. Final-head CI của evidence commit ghi trong PR body.
+- GitHub CI SHA trước (lịch sử, đã được supersede bởi3afc238 bên dưới) `b85933b161837aa3331de0301b2fc204dcd894f8`: **PASS** — api/admin/mobile/docker/tooling/checks SUCCESS; [run53002979911](https://github.com/duyaivy/FINZ/actions/runs/53002979911). Release SKIPPED đúng pull_request. Final-head CI của evidence commit ghi trong PR body.
 
 ## Rủi ro và giới hạn còn lại
 
@@ -86,4 +86,4 @@ Smoke adapter/backend thật dùng hai tài khoản synthetic và secret runtime
 
 Đối chiếu dependency muộn phát hiện định nghĩa P31 ở #15; nhận định “P31 chưa có định nghĩa” trong code/evidence commit trước được thay thế bởi nội dung hiện tại. Thêm test characterization của behavior projection hiện có, không thêm thuật toán recommendation hay đọc dữ liệu mua sắm vào production. Code SHA cũ b85933b được ghi giữ như lịch sử; SHA kiểm thử hiện hành sẽ được cập nhật sau code commit bổ sung.
 
-Bổ sung P31 không thay code production. Coordinator review test/fixture và đối chiếu #1/#15/#16; cả full API test/verify64 đều exit0, log `.ai/local/checks/20261231T170327Z-api-49242/`. CI code SHA mới: BLOCKED cho tới khi được push và quan sát.
+Bổ sung P31 không thay code production. Coordinator review test/fixture và đối chiếu #1/#15/#16; cả full API test/verify64 đều exit0, log `.ai/local/checks/20261231T170327Z-api-49242/`. CI code SHA hiện hành3afc238: PASS — api/admin/mobile/docker/tooling/checks SUCCESS; [run53005410148](https://github.com/duyaivy/FINZ/actions/runs/53005410148). Release SKIPPED đúng pull_request. Quan sát này supersedes CI b85933b/9bb2059 trước phần P31; final-head evidence được ghi trong PR body.

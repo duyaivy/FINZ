@@ -58,4 +58,4 @@ Thêm bảng profile mới tạo ràng buộc thiết kế với #81; nhét mọ
 
 - [x] Đọc Issue #1/#15/#16 body/comments: P31 được định nghĩa ở #15 (E8/E9). Nhận định ban đầu thiếu định nghĩa đã được sửa.
 - [x] Characterization test `p31ProfilePrioritiesDoNotDependOnXpOrSyntheticShoppingData`: fixture chỉ synthetic, XP thành9001, thêm purchase_check; preferred codes vẫn T05-B01,T03-B01,T01-B01, revision1/Mnull. Không coi preference là recommendation runtime.
-- [ ] Chạy full API test/verify và Modularity, cập nhật graph/report, commit/push/tested SHA và CI đúng head mới; giữ #15 engine BLOCKED.
+- [x] Chạy full API test/verify và Modularity, cập nhật graph/report, commit/push/tested SHA và CI đúng head mới; giữ #15 engine BLOCKED.

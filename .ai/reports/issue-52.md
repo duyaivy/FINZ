@@ -77,10 +77,10 @@ Log runner cuối lưu cục bộ tại `.ai/local/checks/20261231T164900Z-mobil
 
 ## Commit, PR và CI
 
-- SHA commit mã nguồn đã kiểm thử: NOT RUN — coordinator commit sau review
-- Commit evidence: coordinator theo REPORTING.md
-- URL Pull Request: NOT RUN
-- GitHub CI / SHA: NOT RUN — chưa publish
+- SHA commit mã nguồn đã kiểm thử: `41063008b4bdc1bc71fed312a4799797c23ae3ce`; coordinator chạy lại `flutter test` trên đúng commit: exit0, `+17: All tests passed!`.
+- Commit evidence: thực hiện riêng theo REPORTING.md, không ghi SHA của chính commit chứa báo cáo.
+- URL Pull Request: https://github.com/duyaivy/FINZ/pull/87 — draft; backend #9 tại https://github.com/duyaivy/FINZ/pull/86.
+- GitHub CI code SHA `41063008b4bdc1bc71fed312a4799797c23ae3ce`: **PASS** — api/admin/mobile/docker/tooling/checks SUCCESS, [run53003748128](https://github.com/duyaivy/FINZ/actions/runs/53003748128). Release SKIPPED đúng pull_request; final-head evidence commit sẽ ghi trong PR body.
 
 ## Rủi ro và giới hạn còn lại
 
@@ -93,3 +93,5 @@ Log runner cuối lưu cục bộ tại `.ai/local/checks/20261231T164900Z-mobil
 Smoke thật do coordinator thực hiện sau review: hai account UUID synthetic, bearer đã ký bằng secret chỉ dùng server test, không có credentials/token trong tệp tracked. Kiểm tra gửi lại cùng payload revision cũ giữ revision2/37XP, stale payload khác409, Q04 ba goals422, A→B→A khôi phục đúng profile. Nhãn danh sách được chỉnh thành “Ưu tiên học tập từ hồ sơ” để không tuyên bố học liệu đã khả dụng.
 
 Coordinator chạy lại toàn bộ `bash .ai/scripts/check.sh mobile` sau chỉnh nhãn cuối: exit0, dependencies/analyze/format/test/build đều PASS; `+17: All tests passed!`, `No issues found!`, APK debug thành công. Log local `.ai/local/checks/20261231T165354Z-mobile-44470/`.
+
+Đã dọn JAR/container PostgreSQL và credentials synthetic do tác vụ tạo sau smoke; không thay dữ liệu môi trường có sẵn. Lock #52 giữ vì auth #22/device E2E và màn nội dung vẫn NOT RUN; không merge/deploy.

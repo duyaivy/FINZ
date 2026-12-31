@@ -52,4 +52,4 @@ Thêm bảng profile mới tạo ràng buộc thiết kế với #81; nhét mọ
 - [x] Đọc client hiện tại, chạy kiểm tra liên quan; API admin cũ không đổi, mobile ở #52 test adapter riêng.
 - [x] Review diff bằng fresh reviewer, sửa các lỗi quan trọng với RED/GREEN; tạo report trước commit.
 - [x] `bash .ai/scripts/graph.sh`, `python3 .ai/scripts/validate_graph.py`, workflow checks, `git diff --check`; expected exit 0, kiểm tra privacy/size/coverage trước stage.
-- [ ] Commit code/report draft, xác minh ownership, push branch, PR tiếng Việt `Closes #9`, kiểm tra CI code SHA; commit evidence riêng rồi kiểm tra final-head CI. Không merge/deploy.
+- [x] Commit code/report draft, xác minh ownership, push branch, PR tiếng Việt `Closes #9`, kiểm tra CI code SHA; commit evidence riêng rồi kiểm tra final-head CI. Không merge/deploy.

@@ -1,7 +1,7 @@
 {
-  "generated_utc": "2026-12-31T16:49:14.202917+00:00",
+  "generated_utc": "2026-12-31T16:57:07.423707+00:00",
   "graphify_version": "0.9.126",
-  "base_commit": "d5b4995465fe868cc58b3fb6dcb8e23d8a92ad95",
+  "base_commit": "b85933b161837aa3331de0301b2fc204dcd894f8",
   "working_tree": "Source hashes describe the actual tree, including uncommitted setup docs",
   "mode": "deterministic AST + Markdown structure; no model/backend/API calls",
   "nodes": 1148,
@@ -21,7 +21,7 @@
     ".ai/plans/issue-6.md": "7c77c53739b44339105fca036e0b7b1654d1b33198cfcf004d3bb284c35a2ec6",
     ".ai/plans/issue-7.md": "17e25055e3b2257aa45f25f64d8e15f879b50c93ddb657e58d63c43c1daf62c2",
     ".ai/plans/issue-74.md": "ab9fc6a37798c05f4a01557efcc7c37b2893753395b939eee2c9d1362676e2c5",
-    ".ai/plans/issue-9.md": "cc4ef95361f4605ff00e0150b179b606f250e716d67a1a4ad56a0b6aa5e71eae",
+    ".ai/plans/issue-9.md": "7e810f0374367a47b1e5c0cec94db924303e053af69606f71f349c55fc39a24a",
     ".ai/plans/pr-76-email-ownership.md": "6fa333fd0ae4faa846f6b6e6f0621ceabab1f7f9431a3d9028f30cd7c700311c",
     ".ai/plans/workflow-setup.md": "0e66e82a65399b488f0e7c2f6d36e73e5348554d648c6aff6dcbf9a63343247d",
     ".ai/prompts/implement-issue.md": "504df27eb42e41da1d4bcee3112bbb9840136de0dc23880c9359dd78e7643ca7",

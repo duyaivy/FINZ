@@ -60,17 +60,17 @@ DB disposable PostgreSQL17.11, port127.0.0.1:55438, database riêng `finz_issue9
 | Unit riêng | NOT RUN | — | — | Tính năng được kiểm tra qua HTTP/PostgreSQL tích hợp; không thêm test giả cho getter/forwarder |
 | API lint/typecheck riêng | NOT RUN | — | — | Không có plugin/check riêng; Java compile nằm trong Maven |
 | Admin kiểm tra | NOT RUN | — | — | Không đổi app/admin hoặc API health đang dùng; đã đọc call site |
-| Mobile contract/UI | NOT RUN | — | — | #52 là PR riêng và ghi bằng chứng riêng; chưa coi là full end-to-end |
+| Mobile adapter/backend thật | PASS | Flutter smoke của #52 gọi JAR #9/PostgreSQL17.11 qua loopback | 0 | `+1: All tests passed!`; nháp/restore/confirm, retry không tăng revision/XP, stale409/invalid422, A/B isolation, chỉnh goals giữ37XP. Không phải emulator/device end-to-end |
 | Workflow / whitespace / graph / OpenAPI refs | PASS | `bash .ai/scripts/check.sh workflow`; `bash .ai/scripts/graph.sh`; `python3 .ai/scripts/validate_graph.py`; Python resolve mọi `$ref` local trong OpenAPI | 0 | Guards/shell syntax/whitespace PASS; graph integrity+current source hashes+all FINZ scopes PASS1148/2042; tất cả refs tồn tại |
 | Fresh reviewer / bảo mật / toàn diff | PASS | Reviewer độc lập đọc toàn feature + root kiểm chứng finding | — | Không finding Critical/Important còn lại; malformed revision/confirm đã RED→GREEN, không thay guard/bỏ test |
 | RED→GREEN binding revision/confirm | PASS | Focused HTTP regression rồi full API63 test+verify | 1→0 | RED `expected422 but200`; strict integral-number/boolean validation GREEN, không ghi payload sai |
 
 ## Commit, PR và CI
 
-- SHA commit mã nguồn đã kiểm thử: NOT RUN
+- SHA commit mã nguồn đã kiểm thử: `b85933b161837aa3331de0301b2fc204dcd894f8`; focused OnboardingIntegrationTests+ModularityTests chạy lại trên commit này exit0 (14 tests), full63 tests+verify đã PASS cùng nội dung code trước commit.
 - Commit evidence: thực hiện riêng sau code commit, không ghi SHA của chính commit chứa report.
-- URL Pull Request: NOT RUN
-- Trạng thái GitHub CI / SHA đã quan sát / liên kết kiểm tra: NOT RUN
+- URL Pull Request: https://github.com/duyaivy/FINZ/pull/86 — draft, chờ dependency/tiêu chí thiếu.
+- GitHub CI code SHA `b85933b161837aa3331de0301b2fc204dcd894f8`: **PASS** — api/admin/mobile/docker/tooling/checks SUCCESS; [run53002979911](https://github.com/duyaivy/FINZ/actions/runs/53002979911). Release SKIPPED đúng pull_request. Final-head CI của evidence commit ghi trong PR body.
 
 ## Rủi ro và giới hạn còn lại
 
@@ -79,3 +79,5 @@ DB disposable PostgreSQL17.11, port127.0.0.1:55438, database riêng `finz_issue9
 - preferredLessonCodes chỉ là ưu tiên kho A, không tạo lesson/video/URL hoặc bỏ qua điều kiện phát. Kho B và auto pace chưa triển khai.
 - Không có ngân hàng/giao dịch/số dư thật, không log raw answers; tests dùng dữ liệu tổng hợp và credentials test-only.
 - Cảnh báo JVM Mockito/ByteBuddy dynamic agent là từ dependency test, không được che hoặc coi là failure của test.
+
+Smoke adapter/backend thật dùng hai tài khoản synthetic và secret runtime chỉ giữ local; đã dừng JAR, xóa credentials tạm và container PostgreSQL do tác vụ tạo sau kiểm thử. Lock #9 được giữ vì P31/dependency đang BLOCKED; không merge/deploy.

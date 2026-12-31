@@ -220,6 +220,18 @@ class OnboardingIntegrationTests {
         assertThat(request("PUT","onboarding",body(answers(),0,true),null).status()).isEqualTo(401);
         assertThat(get().body().path("answers").path("Q01").asText()).isEqualTo("F");
     }
+    @Test void p31ProfilePrioritiesDoNotDependOnXpOrSyntheticShoppingData() throws Exception {
+        assertThat(put(answers(),0,true).status()).isEqualTo(200);
+        assertThat(get().body().path("preferredLessonCodes").toString()).isEqualTo("[\"T05-B01\",\"T03-B01\",\"T01-B01\"]");
+        jdbc.update("insert into user_bees(user_id,bee_type,xp) values (?,'saving',9001)",user);
+        jdbc.update("insert into purchase_checks(id,user_id,source,product_title,action) values (?,?,'manual','Synthetic P31 fixture','purchased')",UUID.randomUUID(),user);
+        var after=get();
+        assertThat(after.status()).isEqualTo(200);
+        assertThat(after.body().path("xpTotal").asLong()).isEqualTo(9001);
+        assertThat(after.body().path("preferredLessonCodes").toString()).isEqualTo("[\"T05-B01\",\"T03-B01\",\"T01-B01\"]");
+        assertThat(after.body().path("profileRevision").asLong()).isEqualTo(1);
+        assertThat(after.body().path("mastery").isNull()).isTrue();
+    }
     @Test void storesUtcAndDefaultsTimezoneWithDeclaredFlexiblePace() throws Exception {
         var a=answers();a.put("Q05","D");a.put("Q06","E");
         var b=body(a,0,true);b.remove("timezone");

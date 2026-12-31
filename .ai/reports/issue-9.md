@@ -3,7 +3,7 @@
 - URL Issue: https://github.com/duyaivy/FINZ/issues/9
 - Agent / ngày thực hiện: Codex, 2026-12-31 UTC; người dùng xác nhận bàn giao branch/worktree/lock từ phiên trước.
 - Nhánh: `ai/issue-9-be-06-p0-sprint-1-profile-v-onboarding-c-nh`; worktree riêng cùng tên trong `.ai/worktrees/`.
-- Kết quả tổng thể: BLOCKED — phần onboarding được kiểm chứng; P31 chưa được định nghĩa và các module học tập phụ thuộc/CI còn được nêu riêng. Không coi nội dung này là duyệt public rollout.
+- Kết quả tổng thể: BLOCKED — phần onboarding được kiểm chứng; P31 recommendation engine thuộc #15 và các module học tập phụ thuộc vẫn ghi rõ phạm vi; các bước kiểm chứng bổ sung được ghi bên dưới. Không coi nội dung này là duyệt public rollout.
 
 ## Tiêu chí nghiệm thu
 
@@ -15,7 +15,8 @@
 | Idempotent và concurrency/revision | PASS | Retry cùng nội dung không tăng revision; hai cập nhật khác cùng revision trả 200/409; stale khác nội dung 409 |
 | Ownership, UTC/timezone, reject dữ liệu tài chính/property lạ, no-store | PASS | HTTP bearer thật trên PostgreSQL; account/admin khác không thấy answers; anonymous401; timezone sai422; unknown field400; thời điểm UTC |
 | TC01/TC02/P04/P09 tại phạm vi API | PASS | Validation giới hạn goals, null mastery khi self-level/pace, fallback/ordered topic queue và đổi mục tiêu; UI mobile kiểm tra riêng #52 |
-| P31 | NOT RUN | Issue nhắc P31 nhưng bảng đặc tả nhúng không định nghĩa ca này; không tự tạo kết quả kỳ vọng |
+| P31 — ưu tiên hồ sơ độc lập XP/mua sắm | PASS | Định nghĩa Issue #15 (E8/E9); test p31ProfilePrioritiesDoNotDependOnXpOrSyntheticShoppingData đổi XP thành9001, thêm purchase_check synthetic: ưu tiên vẫn T05-B01,T03-B01,T01-B01, revision1/Mnull. Production projection chỉ đọc hồ sơ/learning, không gọi AI/đọc purchase data |
+| P31 — recommendation engine #15 | BLOCKED | Chưa có runtime gợi ý/lọc kho ở baseline; preference projection không thay thế recommendation engine |
 | M/evidence families/badge mới, XP ledger0.4 và gợi ý đã lọc kho thực | BLOCKED | Baseline chưa có schema/runtime đã được duyệt; #81 audit. API công bố null/0/[] và legacy XP chỉ đọc; preferences không là nội dung có thể phát |
 | Review code/security độc lập, không commit secret | PASS | Fresh reviewer và root không finding Critical/Important còn lại; input coercion được tái hiện và sửa; CI ghi riêng |
 
@@ -54,8 +55,9 @@ DB disposable PostgreSQL17.11, port127.0.0.1:55438, database riêng `finz_issue9
 | GREEN API ban đầu | PASS | Cùng focused command | 0 | `Tests run: 10, Failures: 0, Errors: 0, Skipped: 0`; `BUILD SUCCESS` |
 | Phát hiện regression module | FAIL | `bash .ai/scripts/check.sh api`, worktree root, lần đầu | 1 | 61 tests; ModularityTests báo identity phụ thuộc non-exposed LearningOverview. test và verify cùng lỗi, đã sửa export thay vì bỏ test |
 | GREEN module + focused | PASS | `bash mvnw -B -Dtest=ModularityTests,OnboardingIntegrationTests test`, apps/api | 0 | `Tests run: 12, Failures: 0, Errors: 0, Skipped: 0`; `BUILD SUCCESS` |
-| Hồi quy đầy đủ sau sửa | PASS | `bash .ai/scripts/check.sh api` phần test, root | 0 | `Tests run: 63, Failures: 0, Errors: 0, Skipped: 0`; bao gồm 12 onboarding/migration và ModularityTests |
-| Maven verify/JAR cuối | PASS | Cùng runner phần verify | 0 | `Tests run: 63, Failures: 0, Errors: 0, Skipped: 0`; `BUILD SUCCESS`, JAR tạo thành công |
+| Hồi quy sau sửa binding, trước bổ sung P31 | PASS | `bash .ai/scripts/check.sh api` phần test, root | 0 | `Tests run: 63, Failures: 0, Errors: 0, Skipped: 0`; bao gồm 12 onboarding/migration và ModularityTests |
+| Maven verify/JAR trước bổ sung P31 | PASS | Cùng runner phần verify | 0 | `Tests run: 63, Failures: 0, Errors: 0, Skipped: 0`; `BUILD SUCCESS`, JAR tạo thành công |
+| Full API sau bổ sung P31 | PASS | `bash .ai/scripts/check.sh api`, root; test và verify | 0 / 0 | `Tests run: 64, Failures: 0, Errors: 0, Skipped: 0`; gồm13 onboarding/migration/P31, Modularity và toàn bộ regression; JAR build thành công |
 | PostgreSQL populatedV4→V5/retry | PASS | OnboardingIntegrationTests.additiveV5MigratesPopulatedV4WithoutChangingLegacyRecordsAndRepeatsSafely | 0 | Giữ account fields/legacy goals/completed/auth_version và17XP; cột mới default, migrate lại0; schema random chỉ dùng test |
 | Unit riêng | NOT RUN | — | — | Tính năng được kiểm tra qua HTTP/PostgreSQL tích hợp; không thêm test giả cho getter/forwarder |
 | API lint/typecheck riêng | NOT RUN | — | — | Không có plugin/check riêng; Java compile nằm trong Maven |
@@ -67,17 +69,21 @@ DB disposable PostgreSQL17.11, port127.0.0.1:55438, database riêng `finz_issue9
 
 ## Commit, PR và CI
 
-- SHA commit mã nguồn đã kiểm thử: `b85933b161837aa3331de0301b2fc204dcd894f8`; focused OnboardingIntegrationTests+ModularityTests chạy lại trên commit này exit0 (14 tests), full63 tests+verify đã PASS cùng nội dung code trước commit.
+- SHA commit mã nguồn hiện hành: NOT RUN — chuẩn bị commit test P31, working diff đã PASS64 tests/verify. SHA trước `b85933b161837aa3331de0301b2fc204dcd894f8` đã được kiểm chứng14 focused +63 full trước phần P31; sẽ được supersede rõ ở evidence commit tiếp theo.
 - Commit evidence: thực hiện riêng sau code commit, không ghi SHA của chính commit chứa report.
 - URL Pull Request: https://github.com/duyaivy/FINZ/pull/86 — draft, chờ dependency/tiêu chí thiếu.
-- GitHub CI code SHA `b85933b161837aa3331de0301b2fc204dcd894f8`: **PASS** — api/admin/mobile/docker/tooling/checks SUCCESS; [run53002979911](https://github.com/duyaivy/FINZ/actions/runs/53002979911). Release SKIPPED đúng pull_request. Final-head CI của evidence commit ghi trong PR body.
+- GitHub CI SHA trước (lịch sử) `b85933b161837aa3331de0301b2fc204dcd894f8`: **PASS** — api/admin/mobile/docker/tooling/checks SUCCESS; [run53002979911](https://github.com/duyaivy/FINZ/actions/runs/53002979911). Release SKIPPED đúng pull_request. Final-head CI của evidence commit ghi trong PR body.
 
 ## Rủi ro và giới hạn còn lại
 
-- PO chưa duyệt public policy tuổi ngoài16–25; mã hợp lệ vẫn được chấp nhận trong nội bộ.
-- P31 chưa có định nghĩa; bảng evidence/badge/ledger và recommendation runtime chờ các issue phụ thuộc/#81 review; không thể xác nhận toàn bộ hệ học tập chỉ từ onboarding PR.
+- PO chưa duyệt public policy tuổi ngoài16–25; mã hợp lệ vẫn được chấp nhận trong nội bộ. Đã đọc body/comments các dependency #1/#15/#16; tìm thấy P31 tại #15 và sửa nhận định thiếu định nghĩa trước đó.
+- P31 recommendation runtime cùng bảng evidence/badge/ledger chờ các issue phụ thuộc/#81 review; test projection #9 chỉ chứng minh priority không phụ thuộc XP/mua sắm, không xác nhận toàn bộ hệ học tập.
 - preferredLessonCodes chỉ là ưu tiên kho A, không tạo lesson/video/URL hoặc bỏ qua điều kiện phát. Kho B và auto pace chưa triển khai.
 - Không có ngân hàng/giao dịch/số dư thật, không log raw answers; tests dùng dữ liệu tổng hợp và credentials test-only.
 - Cảnh báo JVM Mockito/ByteBuddy dynamic agent là từ dependency test, không được che hoặc coi là failure của test.
 
-Smoke adapter/backend thật dùng hai tài khoản synthetic và secret runtime chỉ giữ local; đã dừng JAR, xóa credentials tạm và container PostgreSQL do tác vụ tạo sau kiểm thử. Lock #9 được giữ vì P31/dependency đang BLOCKED; không merge/deploy.
+Smoke adapter/backend thật dùng hai tài khoản synthetic và secret runtime chỉ giữ local; đã dừng JAR, xóa credentials tạm và container PostgreSQL do tác vụ tạo sau kiểm thử. Lock #9 được giữ vì recommendation runtime/dependency đang BLOCKED; không merge/deploy.
+
+Đối chiếu dependency muộn phát hiện định nghĩa P31 ở #15; nhận định “P31 chưa có định nghĩa” trong code/evidence commit trước được thay thế bởi nội dung hiện tại. Thêm test characterization của behavior projection hiện có, không thêm thuật toán recommendation hay đọc dữ liệu mua sắm vào production. Code SHA cũ b85933b được ghi giữ như lịch sử; SHA kiểm thử hiện hành sẽ được cập nhật sau code commit bổ sung.
+
+Bổ sung P31 không thay code production. Coordinator review test/fixture và đối chiếu #1/#15/#16; cả full API test/verify64 đều exit0, log `.ai/local/checks/20261231T170327Z-api-49242/`. CI code SHA mới: BLOCKED cho tới khi được push và quan sát.

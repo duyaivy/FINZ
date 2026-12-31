@@ -53,3 +53,9 @@ Thêm bảng profile mới tạo ràng buộc thiết kế với #81; nhét mọ
 - [x] Review diff bằng fresh reviewer, sửa các lỗi quan trọng với RED/GREEN; tạo report trước commit.
 - [x] `bash .ai/scripts/graph.sh`, `python3 .ai/scripts/validate_graph.py`, workflow checks, `git diff --check`; expected exit 0, kiểm tra privacy/size/coverage trước stage.
 - [x] Commit code/report draft, xác minh ownership, push branch, PR tiếng Việt `Closes #9`, kiểm tra CI code SHA; commit evidence riêng rồi kiểm tra final-head CI. Không merge/deploy.
+
+## Bổ sung đối chiếu dependency P31
+
+- [x] Đọc Issue #1/#15/#16 body/comments: P31 được định nghĩa ở #15 (E8/E9). Nhận định ban đầu thiếu định nghĩa đã được sửa.
+- [x] Characterization test `p31ProfilePrioritiesDoNotDependOnXpOrSyntheticShoppingData`: fixture chỉ synthetic, XP thành9001, thêm purchase_check; preferred codes vẫn T05-B01,T03-B01,T01-B01, revision1/Mnull. Không coi preference là recommendation runtime.
+- [ ] Chạy full API test/verify và Modularity, cập nhật graph/report, commit/push/tested SHA và CI đúng head mới; giữ #15 engine BLOCKED.

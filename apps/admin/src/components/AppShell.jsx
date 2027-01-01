@@ -1,6 +1,6 @@
 import { NAV_ITEMS } from '../routes.js'
 
-export function AppShell({ path, onNavigate, children }) {
+export function AppShell({ path, onNavigate, onLogout, user, children }) {
   return (
     <div className="shell">
       <a className="skip-link" href="#main">
@@ -8,7 +8,10 @@ export function AppShell({ path, onNavigate, children }) {
       </a>
       <header className="topbar">
         <p className="brand">FinZ Admin</p>
-        <p className="note">Khung tạm, chờ thiết kế Figma</p>
+        <div className="account-menu">
+          <span>{user?.displayName}</span>
+          <button type="button" onClick={onLogout}>Đăng xuất</button>
+        </div>
       </header>
       <div className="shell-body">
         <nav className="sidebar" aria-label="Điều hướng quản trị">

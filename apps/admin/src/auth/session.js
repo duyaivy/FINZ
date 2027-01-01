@@ -1,6 +1,5 @@
-let accessToken = null
-
 export function createMemorySession() {
+  let accessToken = null
   return {
     getAccessToken() {
       return accessToken

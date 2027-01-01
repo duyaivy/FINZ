@@ -61,6 +61,7 @@ export function createAuthController({ baseUrl = '', fetchImpl = fetch, clock = 
   function login(credentials) {
     if (loginFlight) return loginFlight
     const current = ++generation
+    refreshFlight = null
     clear()
     let candidate
     const flight = (async () => {
@@ -113,6 +114,7 @@ export function createAuthController({ baseUrl = '', fetchImpl = fetch, clock = 
 
   const client = createApiClient({
     baseUrl, fetchImpl,
+    getSessionGeneration: () => generation,
     getAccessToken: async () => {
       if (snapshot.status !== 'authenticated') throw unauthorized()
       if (clock() >= expiresAt) await refresh()

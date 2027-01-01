@@ -13,7 +13,7 @@
 | Login form email/password, thông báo lỗi và chống submit lặp | PASS | Real React DOM tests: double submit chỉ gửi một login, pending disable, 401/network/USER có alert, password được xóa |
 | Tích hợp access/refresh/logout theo backend contract | PASS | Controller tests gọi `/api/auth/login`, `/me`, `/refresh`, `/logout`; JSON/Bearer đúng contract; logout xóa local ngay |
 | Chỉ ADMIN vào dashboard, USER bị chặn; không tự gán role | PASS | `/me` phải trả lowercase `admin`; USER bị từ chối và revoke family vừa cấp; browser smoke kiểm chứng guard |
-| Expired access, failed refresh, 401/403/network | PASS | 35 tests gồm single-flight, uncertain refresh không retry, late 401, retry401 kết thúc phiên, downgrade role, lỗi mạng và phiên mới độc lập |
+| Expired access, failed refresh, 401/403/network | PASS | 37 tests sau sửa review, gồm single-flight, uncertain refresh không retry, late initial/retry401, downgrade role, lỗi mạng và phiên mới độc lập |
 | Lưu phiên theo chính sách | PASS | Refresh nằm trong closure, access trong memory instance; browser kiểm tra localStorage/sessionStorage rỗng và reload cần login |
 | Khớp chi tiết BA-01/Figma | NOT RUN | Repo hiện chỉ có shell tạm; issue không liên kết bản thiết kế BA-01. Form accessible giữ phong cách FE-01; cần owner đối chiếu khi bàn giao thiết kế |
 | Hướng dẫn/test, không secret | PASS | README nêu provisioning, HTTPS, mock không bypass auth, memory-only và failure policy; chỉ credential tổng hợp trong test |
@@ -68,7 +68,7 @@ Thư mục làm việc mặc định cho npm: `apps/admin` trong worktree #17; r
 | RED race regression | PASS | `node --test tests/auth.test.js` | 1 (mong đợi) | 2 fail: late retry401 làm session mới anonymous; refreshFlight cũ chặn refresh của login mới |
 | RED DTO compatibility | PASS | `node --test tests/auth-ui.test.js tests/mock.test.js` | 1 (mong đợi) | Tên users trống với `displayName` API; mock thiếu `displayName` |
 | RED expired-session explanation | PASS | `node --test tests/auth-ui.test.js` | 1 (mong đợi) | Guard về login nhưng thiếu giải thích; assertion alert nhận chuỗi rỗng |
-| GREEN unit + DOM + regression | PASS | `npm test` | 0 | `tests 35`, `pass 35`, `fail 0`; real React DOM + HTTP boundary fixture |
+| GREEN unit + DOM + regression | PASS | `npm test` | 0 | `tests 37`, `pass 37`, `fail 0` sau sửa review; real React DOM + HTTP boundary fixture |
 | Lint | PASS | `npm run lint` | 0 | `oxlint`, không warning; warning set-state-in-effect ở lượt trước đã sửa bằng external History API store |
 | Build | PASS | `bash .ai/scripts/check.sh admin` → `npm run build` | 0 | Runner cuối PASS install/lint/test/build với `tests 35`, `pass 35`, `fail 0`; `34 modules transformed`, `built in 326ms` |
 | Dependency install | PASS | `npm install --save-dev --save-exact jsdom`; runner `npm ci` | 0 | `found 0 vulnerabilities`; fsevents optional script warning giữ nguyên, không mở blanket script approval |
@@ -78,7 +78,7 @@ Thư mục làm việc mặc định cho npm: `apps/admin` trong worktree #17; r
 | Live browser → backend/PostgreSQL | NOT RUN | — | — | Browser smoke dùng fixture auth; không tuyên bố live end-to-end |
 | Graph deterministic/privacy/coverage | PASS | `bash .ai/scripts/graph.sh`; `python3 .ai/scripts/validate_graph.py` | 0 | `PASS: 150 files, 1175 nodes, 2047 edges`; `PASS: graph integrity, current source hashes and all FINZ scopes` |
 | Self-review diff/bảo mật/API | PASS | `git diff`, new files, `git diff --check`; xem ảnh evidence | 0 | Đã kiểm tra transport, role, token exposure, lifecycle races, lockfile chỉ thêm jsdom và DTO #27; không secret thật |
-| Fresh review | NOT RUN | — | — | Coordinator review sau handoff; self-review không thay cho fresh review |
+| Fresh review | BLOCKED | Review độc lập tại `14f6768fe32840fb5de0e59c0ca45eb2dec4d827` | — | Hai finding Important đã sửa và tái hiện GREEN; chờ scoped re-review của coordinator |
 
 Log runner local cuối: `.ai/local/checks/20270101T134645Z-admin-14629/`; bảng trên giữ trích đoạn để người đọc không phụ thuộc log bị ignore. Lượt browser đầu timeout trong lúc HMR chỉnh App; coordinator chạy lại khi source ổn định và PASS, không kết luận đây là lỗi sản phẩm. Lỗi khởi tạo module và harness WebSocket đã khắc phục; không còn test/lint/build FAIL ở code cuối.
 
@@ -91,6 +91,22 @@ Log runner local cuối: `.ai/local/checks/20270101T134645Z-admin-14629/`; bản
 - URL Pull Request: NOT RUN
 - Trạng thái GitHub CI / SHA quan sát / liên kết: NOT RUN
 - Root giữ lock và quyền publish; implementer không push, không tạo PR, không merge/deploy.
+
+## Sửa sau review độc lập
+
+Reviewer đọc diff tại `14f6768fe32840fb5de0e59c0ca45eb2dec4d827` và xác nhận hai race Important. Không có Critical/Minor riêng. Implementer tái hiện trước khi sửa bằng `node --test tests/auth.test.js`: exit 1, `tests 16`, `pass 14`, `fail 2`. Case initial401 cũ gửi thêm `Bearer access-3` của login mới; case refresh thất bại chờ revoke khiến request phiên mới nhận lỗi cũ.
+
+Đã gắn generation vào từng request ngay khi bắt đầu, kiểm tra trước gửi HTTP và sau response, giữ nguyên generation qua retry. Response/request của login cũ bị reject bằng `SESSION_ENDED`, không clear phiên mới hoặc gửi lại dưới bearer mới. Rotation trong cùng generation vẫn dùng shortcut token mới và chỉ một refresh. `login()` tách `refreshFlight` cũ ngay khi tạo generation mới; `finally` vẫn so identity nên cleanup cũ không xóa flight mới.
+
+| Kiểm tra bổ sung | Trạng thái | Lệnh / thư mục | Mã thoát | Kết quả |
+| --- | --- | --- | --- | --- |
+| RED hai race reviewer | PASS | `node --test tests/auth.test.js` / `apps/admin` trước sửa | 1 (mong đợi) | 14 pass, 2 fail đúng interleaving |
+| GREEN toàn bộ | PASS | `npm test`; `npm run lint`; `npm run build` / `apps/admin` | 0 | 37/37, oxlint sạch, production build thành công |
+| Runner code sau sửa | PASS | `bash .ai/scripts/check.sh admin` / root worktree | 0 | PASS install/lint/test/build; logs `.ai/local/checks/20270101T135228Z-admin-20350/` |
+| Repro độc lập sau sửa | PASS | `node --test /private/tmp/finz-review-17-races.cjs` / root worktree | 0 | `tests 2`, `pass 2`, `fail 0`; script tạm của reviewer, hai case đã có bản portable trong suite repo |
+| Graph sau sửa | PASS | `bash .ai/scripts/graph.sh` / root worktree | 0 | 150 files, 1176 nodes, 2049 edges; integrity/source hashes/all scopes PASS |
+
+Kết quả 37 tests và graph 1176/2049 thay thế mốc 35 tests và graph 1175/2047 trước review trong bảng lịch sử ở trên. Hai finding đã sửa; không còn failure local. Scoped re-review/PR/final-head CI vẫn do coordinator xác nhận, chưa được suy diễn PASS.
 
 ## Rủi ro và giới hạn còn lại
 

@@ -217,3 +217,52 @@ test('a previous refresh flight cannot block a newly logged-in session refresh',
   assert.equal(auth.getSnapshot().status, 'authenticated')
   assert.equal(rotations, 2)
 })
+
+test('an initial 401 from a previous login is never replayed with a new login bearer', async () => {
+  const pending = deferred()
+  const started = deferred()
+  let logins = 0
+  const api = server({
+    '/api/auth/login': async () => json(200, pair(++logins === 1 ? '1' : '3')),
+    '/api/admin/users': async () => { started.resolve(); return pending.promise },
+  })
+  const auth = createAuthController({ fetchImpl: api.fetchImpl })
+  await auth.login({ email: 'admin@example.test', password: 'owner-password' })
+  const oldRequest = auth.client.get('/api/admin/users')
+  await started.promise
+  await auth.logout()
+  await auth.login({ email: 'admin@example.test', password: 'new-password' })
+  pending.resolve(json(401, { code: 'INVALID_CREDENTIALS' }))
+  await assert.rejects(oldRequest)
+  assert.deepEqual(api.calls.filter((call) => call.path === '/api/admin/users')
+    .map((call) => call.options.headers.Authorization), ['Bearer access-1'])
+  assert.equal(auth.getSnapshot().status, 'authenticated')
+})
+
+test('failed refresh cleanup cannot capture refresh of a new login', async () => {
+  const revokePending = deferred()
+  const revokeStarted = deferred()
+  let now = 0
+  let logins = 0
+  let rotations = 0
+  const api = server({
+    '/api/auth/login': async () => json(200, pair(++logins === 1 ? '1' : '3')),
+    '/api/auth/refresh': async () => ++rotations === 1
+      ? json(401, { code: 'INVALID_CREDENTIALS' }) : json(200, pair('4')),
+    '/api/auth/logout': async () => { revokeStarted.resolve(); return revokePending.promise },
+  })
+  const auth = createAuthController({ fetchImpl: api.fetchImpl, clock: () => now })
+  await auth.login({ email: 'admin@example.test', password: 'owner-password' })
+  now = 600_001
+  const failed = auth.client.get('/api/admin/users').catch((error) => error)
+  await revokeStarted.promise
+  assert.equal(auth.getSnapshot().status, 'anonymous')
+  await auth.login({ email: 'admin@example.test', password: 'new-password' })
+  now = 1_200_002
+  const next = auth.client.get('/api/admin/users')
+  revokePending.resolve(json(204))
+  await failed
+  assert.deepEqual(await next, { items: [{ id: 'user-id' }] })
+  assert.equal(rotations, 2)
+  assert.equal(auth.getSnapshot().status, 'authenticated')
+})

@@ -68,3 +68,4 @@ Giữ controller độc lập với React để test concurrency và lifecycle, 
 - Task 3: code validation complete — official admin runner PASS install/lint/test/build, workflow14 tests PASS; local graph 150 files/1175 nodes/2047 edges. Báo cáo/ảnh sẵn sàng, coordinator nhận fresh review/publish.
 - Ruling: không có BA-01/Figma trong issue/source nên giữ form accessible theo shell hiện tại — chi tiết visual chờ BA, có thể cần chỉnh giao diện sau khi bàn giao.
 - Ruling: users `displayName` alignment được coordinator yêu cầu để tương thích #27; không thêm chức năng khóa/mở khóa UI ngoài issue.
+- Review fix: hai Important races từ reviewer được tái hiện RED (14 pass/2 fail), sửa generation-bound resource request và detach refreshFlight tại login. GREEN full37/37 + lint/build/official runner; reviewer reproduction2/2 GREEN. Same-generation late401 dedupe vẫn PASS. Chờ coordinator scoped re-review/publish.

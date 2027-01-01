@@ -13,15 +13,21 @@ function joinUrl(baseUrl, path) {
 
 export function createApiClient({
   baseUrl = '', getAccessToken = () => null, fetchImpl = fetch,
-  refreshAccessToken, onAuthenticationFailure = () => {},
+  refreshAccessToken, onAuthenticationFailure = () => {}, getSessionGeneration = () => null,
 } = {}) {
-  async function request(path, options = {}, retried = false) {
+  async function request(path, options = {}, retried = false, requestGeneration = getSessionGeneration()) {
+    function assertCurrentSession() {
+      if (requestGeneration !== getSessionGeneration()) {
+        throw new ApiClientError({ status: 401, code: 'SESSION_ENDED' })
+      }
+    }
     const headers = {
       Accept: 'application/json',
       'X-Correlation-ID': correlationId(),
       ...(options.headers || {}),
     }
     const token = await getAccessToken()
+    assertCurrentSession()
     if (token) headers.Authorization = `Bearer ${token}`
 
     let response
@@ -38,10 +44,11 @@ export function createApiClient({
     } catch {
       throw new ApiClientError({ status: response.status, code: 'INVALID_RESPONSE', kind: 'network' })
     }
+    assertCurrentSession()
 
     if (response.status === 401 && token && refreshAccessToken && !retried) {
       await refreshAccessToken(token)
-      return request(path, options, true)
+      return request(path, options, true, requestGeneration)
     }
     if (response.status === 401 && retried) onAuthenticationFailure(token)
 

@@ -86,4 +86,24 @@ Các lỗi giữa quá trình: analyzer từng FAIL vì braces/unnecessary impor
 
 Rà soát cuối: card “Vào Tổ Ong →” từ Home mở game Chi tiêu trực tiếp, Back về lobby, đúng onclick gốc; RED/GREEN widget test riêng cho route này.
 
-Đã chạy lại `flutter test` và `flutter analyze` trên code commit: exit0, 73 tests PASS, `No issues found!`.
+## Xử lý hai review thread P2 trên PR #99
+
+- Thread `PRRT_kwDOWiADGs7LSndv` (`apps/mobile/lib/demo/demo_shell.dart:67`):
+  - Xác minh: `playHive()` không kiểm tra `hiveController.ready`, và `HiveController` chưa chặn mutation trong khi `restore()` đang chạy bất đồng bộ.
+  - Khắc phục: gate `playHive()` bằng `if (!hiveController.ready) return;`; `HiveLobby` hiển thị `Đang tải tiến độ đã lưu...` khi `!controller.ready`; `HiveController.restore()` chống gọi song song bằng `_restoreFuture` và bật `_restoring` trong lúc đọc để toàn bộ 14 mutator bỏ qua thay đổi trước khi restore hoàn tất.
+- Thread `PRRT_kwDOWiADGs7LSndz` (`apps/mobile/lib/demo/hive/hive_store.dart:25`):
+  - Xác minh chữ ký `SharedPreferences.setString` trong `shared_preferences-2.5.6/lib/src/shared_preferences_legacy.dart:180` trả `Future<bool>` và ghi `_preferenceCache` trước khi gọi `_store.setValue(...)`.
+  - Khắc phục: `PreferencesHiveStore.write` kiểm tra kết quả `bool`, gọi `prefs.reload()` khi `false` (bỏ qua lỗi reload phụ để không che lỗi ghi) rồi throw `StateError('SharedPreferences.setString returned false')`. `HiveController` giữ `_dirtyJson`, theo dõi `_writeId` và `_saveFailed`, không xóa `warning` lạc quan trước khi ghi thành công, và bổ sung `retrySave()`. `HiveGame` hiển thị banner lỗi lưu và nút `Thử lại`; `HiveLobby` cũng hiển thị nút `Thử lại` khi `saveFailed`.
+- SHA commit mã nguồn mới đã kiểm thử: `96c38fd5496313278116c93399cd2af33fff2ce4` (thay thế `8fafaacf23042e21317fa9e945c1cc24880c0d9c`).
+
+| Kiểm tra sau review P2 | Trạng thái | Lệnh / thư mục | Mã thoát | Kết quả thực tế |
+| --- | --- | --- | --- | --- |
+| RED regression tests | PASS | `flutter test test/hive_controller_test.dart test/hive_widget_test.dart` / apps/mobile | 1 | Thiếu `saveFailed`, `hasUnsavedChanges`, `retrySave` đúng kỳ vọng trước khi implement |
+| Format | PASS | `dart format --output=none --set-exit-if-changed lib test` / apps/mobile | 0 | `Formatted 36 files (0 changed)` |
+| Analyze | PASS | `flutter analyze` / apps/mobile | 0 | `No issues found! (ran in 1.4s)` |
+| Full tests | PASS | `flutter test` / apps/mobile | 0 | `+77: All tests passed!` (73 cũ + 4 regression tests mới) |
+| Android debug APK | PASS | `flutter build apk --debug` / apps/mobile | 0 | `✓ Built build/app/outputs/flutter-apk/app-debug.apk` |
+| Native Android smoke | NOT RUN | — | — | Chưa chạy lại emulator sau bản vá P2; chỉ chạy `flutter analyze`, `flutter test` và build APK debug theo yêu cầu |
+| GitHub CI trên head cuối | NOT RUN | — | — | Sẽ xác minh sau khi push và cập nhật trực tiếp trên PR #99 |
+
+Đã chạy lại `flutter test` và `flutter analyze` trên commit `96c38fd`: exit0, 77 tests PASS, `No issues found!`.

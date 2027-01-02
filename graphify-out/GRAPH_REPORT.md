@@ -1,4 +1,4 @@
-# Graph Report - ai-issue-27-be-14-p1-sprint-1-admin-api-ng-i-d-ng-v-audit-c-b-n  (2027-01-01)
+# Graph Report - ai-issue-27-be-14-p1-sprint-1-admin-api-ng-i-d-ng-v-audit-c-b-n  (2027-01-02)
 
 ## Corpus Check
 - cluster-only mode — file stats not available
@@ -9,7 +9,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `67e0d609`
+- Built from commit: `90d2a47c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

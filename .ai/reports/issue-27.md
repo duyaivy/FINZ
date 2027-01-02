@@ -4,7 +4,7 @@
 - Agent / ngày thực hiện: Codex / 2027-01-01
 - Nhánh: `ai/issue-27-be-14-p1-sprint-1-admin-api-ng-i-d-ng-v-audit-c-b-n`
 - Worktree: `.ai/worktrees/ai-issue-27-be-14-p1-sprint-1-admin-api-ng-i-d-ng-v-audit-c-b-n`
-- Kết quả tổng thể: BLOCKED — mã nguồn/test/build cục bộ PASS; chờ review độc lập và CI do coordinator công bố.
+- Kết quả tổng thể: PASS — mã nguồn/test/build, review độc lập và CI tại code commit `90d2a47` đều PASS. Quan sát CI của evidence head được ghi ở PR, không tự tham chiếu SHA của báo cáo.
 
 ## Tiêu chí nghiệm thu
 
@@ -17,7 +17,7 @@
 | Phiên actor bị revoke trong lúc chờ không thực thi thay đổi | PASS | Test race `waitingMutationRechecksRevokedActorSession` kiểm tra lại phiên sau lock |
 | Audit và thay đổi tài khoản/phiên là atomic | PASS | `auditFailureRollsBackStatusAndRevocation` tạo lỗi constraint audit thật và xác nhận rollback status/auth_version/session |
 | Hướng dẫn/test và không commit secret | PASS | `docs/api/admin-users.md`, OpenAPI, review diff và graph paths/privacy; chỉ dữ liệu test giả |
-| PR được review và CI | NOT RUN | Coordinator thực hiện sau bàn giao |
+| PR được review và CI | PASS | Review độc lập không có finding mở; PR #88, code-head CI có api/admin/mobile/docker/tooling/checks SUCCESS |
 
 ## Phân tích kiến trúc ban đầu
 
@@ -75,20 +75,23 @@ Database dùng container PostgreSQL17 disposable riêng `finz-issue-27-test`, bi
 | Whitespace | PASS | `git diff --check` / root | 0 | Không output |
 | Client regression build | NOT RUN | — | — | API mới; source React/mobile đã đối chiếu, các task #17/#21 kiểm chứng client riêng; không đổi code client trong #27 |
 | Review toàn diff | PASS | Đọc toàn bộ source mới, diff, untracked files / root | 0 | Sửa race stale actor theo RED→GREEN; không có internal cross-module import, migration edit, token/PII dư thừa trong audit |
-| Review độc lập | NOT RUN | — | — | Chờ coordinator phân công reviewer sau code commit |
+| Review độc lập | PASS | Review diff base `67e0d609` → `90d2a47` / root | 0 | Không có Critical/Important/Minor cần sửa; đối chiếu module API, actor/session/version, transaction audit/revoke, last-admin concurrency, DTO và OpenAPI |
+| Coordinator post-commit | PASS | `bash mvnw -B -Dtest=AdminUsersIntegrationTests,ModularityTests test` / `apps/api` | 0 | `Tests run: 11, Failures: 0, Errors: 0, Skipped: 0`; `BUILD SUCCESS` |
+| Coordinator setup lần đầu | FAIL | Cùng test trên / `apps/api` | 1 | Sai username DB test do coordinator dùng giá trị mặc định; FATAL password authentication. Đã lấy đúng cấu hình từ container disposable và rerun PASS11/11, không sửa code để bỏ qua |
 
 Raw log giữ cục bộ tại `.ai/local/checks/20270101T134243Z-api-10784/` và `/private/tmp/finz-issue-27-*.log`; bảng trên chép excerpt đã review để người khác không phụ thuộc local paths.
 
 ## Commit, PR và CI
 
-- SHA commit mã nguồn đã kiểm thử: NOT RUN — coordinator ghi sau code commit.
+- SHA commit mã nguồn đã kiểm thử: `90d2a47cb4d7df4415ab137e8d4d18298b642609`; coordinator xác minh lại 11/11 tests trên commit này.
 - Commit evidence: coordinator ghi riêng sau publish/CI; không ghi SHA tự tham chiếu.
-- URL Pull Request: NOT RUN
-- Trạng thái GitHub CI / SHA đã quan sát / liên kết: NOT RUN — chưa publish.
+- URL Pull Request: https://github.com/duyaivy/FINZ/pull/88
+- GitHub CI code commit: PASS tại `90d2a47cb4d7df4415ab137e8d4d18298b642609`; api/admin/mobile/docker/tooling/checks SUCCESS; release không chạy vì là pull_request. Run: https://github.com/duyaivy/FINZ/actions/runs/53147680257.
+- CI evidence head: coordinator ghi quan sát cuối trong PR sau push; không tuyên bố trước khi quan sát.
 
 ## Rủi ro và giới hạn còn lại
 
-- BLOCKED: review độc lập và CI chưa hoàn tất tại thời điểm bản nháp.
+- Review độc lập và CI code head đã PASS. Cột `displayName` ở client được xử lý bởi #17 / PR #89 (https://github.com/duyaivy/FINZ/pull/89); khi tích hợp cần áp dụng cả hai PR. Không copy frontend vào nhánh backend.
 - NOT RUN: lint riêng không cấu hình; không claim frontend/emulator kiểm chứng cho riêng issue backend.
 - List dùng READ_COMMITTED nên total và items có thể phản ánh hai thời điểm nếu tài khoản được tạo đồng thời; order ổn định và giới hạn page giữ nguyên.
 - Tất cả mutation admin tuần tự hóa qua advisory lock; phù hợp MVP nhưng cần đánh giá tải nếu quản trị số lượng lớn.

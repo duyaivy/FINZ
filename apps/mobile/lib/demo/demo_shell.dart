@@ -4,10 +4,19 @@ import '../shell/design_system.dart';
 import '../shell/navigation_icon.dart';
 import 'demo_repository.dart';
 import 'learning_home.dart';
+import 'hive/hive_controller.dart';
+import 'hive/hive_store.dart';
+import 'hive/hive_lobby.dart';
+import 'hive/hive_game.dart';
 
 class DemoShell extends StatefulWidget {
-  const DemoShell({this.repository = const MockDemoRepository(), super.key});
+  const DemoShell({
+    this.repository = const MockDemoRepository(),
+    this.hiveController,
+    super.key,
+  });
   final DemoRepository repository;
+  final HiveController? hiveController;
   @override
   State<DemoShell> createState() => _DemoShellState();
 }
@@ -15,11 +24,33 @@ class DemoShell extends StatefulWidget {
 class _DemoShellState extends State<DemoShell> {
   int index = 0;
   int homeRevision = 0;
-  void hive() => showFinzPanel(
-    context,
-    title: 'Tổ Ong · Ngày 2/7',
-    description: 'Ghé cửa hàng mua thực phẩm. Kiểm tra túi chi tiêu và nhớ mục tiêu để dành 150.000 ₫ cuối tuần.',
-  );
+  late final hiveController =
+      widget.hiveController ?? HiveController(store: PreferencesHiveStore());
+  @override
+  void initState() {
+    super.initState();
+    if (!hiveController.ready) hiveController.restore();
+  }
+
+  @override
+  void dispose() {
+    if (widget.hiveController == null) hiveController.dispose();
+    super.dispose();
+  }
+
+  void hive() => setState(() => index = 1);
+  void playHive() {
+    if (!hiveController.ready) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Theme(
+          data: FinzDesign.theme(),
+          child: HiveGame(controller: hiveController),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: FinzDesign.canvas,
@@ -30,11 +61,16 @@ class _DemoShellState extends State<DemoShell> {
           constraints: const BoxConstraints(maxWidth: 420),
           child: DecoratedBox(
             decoration: const BoxDecoration(gradient: FinzDesign.background),
-            child: LearningHome(
-              key: ValueKey(homeRevision),
-              repository: widget.repository,
-              onHive: hive,
-            ),
+            child: index == 1
+                ? HiveLobby(controller: hiveController, onPlay: playHive)
+                : LearningHome(
+                    key: ValueKey(homeRevision),
+                    repository: widget.repository,
+                    onHive: () {
+                      hive();
+                      playHive();
+                    },
+                  ),
           ),
         ),
       ),

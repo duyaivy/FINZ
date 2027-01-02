@@ -8,6 +8,7 @@ import 'hive/hive_controller.dart';
 import 'hive/hive_store.dart';
 import 'hive/hive_lobby.dart';
 import 'hive/hive_game.dart';
+import 'achievements/achievements_screen.dart';
 import 'spending/spending_sheet.dart';
 
 class DemoShell extends StatefulWidget {
@@ -179,12 +180,20 @@ class _DemoShellState extends State<DemoShell> {
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.pop(c);
+                if (item.$1 == 'Thành tích') {
+                  openAchievements(
+                    context,
+                    onContinueLearning: () => setState(() {
+                      index = 0;
+                      homeRevision++;
+                    }),
+                  );
+                  return;
+                }
                 showFinzPanel(
                   context,
                   title: item.$1,
-                  description: item.$1 == 'Thành tích'
-                      ? '3 ngày học liên tiếp · 120 XP'
-                      : item.$1 == 'Hồ sơ của tôi'
+                  description: item.$1 == 'Hồ sơ của tôi'
                       ? 'Hồ sơ · Dung'
                       : 'Bản mẫu chưa có bảng giá hay chức năng thanh toán.',
                 );

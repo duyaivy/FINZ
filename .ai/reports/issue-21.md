@@ -100,3 +100,11 @@ Lần runner đầu FAIL analyzer (11 lint/deprecated import), sau đó sửa br
 - P3 được ghi rõ: mock chỉ mô phỏng một phiên hiện tại; không dùng để xác nhận isolation/revocation giữa nhiều family. Production dùng backend thật, không thay yêu cầu family độc lập.
 - Khi cả native delete và mạng revoke đều lỗi, UI chỉ có thể yêu cầu xóa dữ liệu app/thu hồi phiên theo backend; không hứa credential đã vô hiệu.
 - Onboarding #52/PR #87 chưa merged; cần tích hợp extension points sau review hai nhánh.
+
+## Review và tích hợp main ngày 2027-01-02
+
+- Review mới toàn bộ Dart/native settings/tests/evidence, đối chiếu Issue #21 và DTO Auth/health thực tế; root và reviewer độc lập không phát hiện P0/P1. Reviewer chạy lại Flutter29/29 PASS.
+- `bash .ai/scripts/check.sh mobile` tại root worktree: PASS, exit 0; dependencies/analyze/format/29 tests/debug APK đều PASS. Auth dev end-to-end và iOS vẫn NOT RUN.
+- Hợp nhất main sau #89 (`02918c6`); chỉ conflict Graphify, source mobile giữ nguyên. Rebuild deterministic local từ toàn bộ source kết hợp và validate trước commit.
+- P2 không block: khi restore gặp lỗi `/me` đồng thời secure storage không xóa được, nhánh catch chưa best-effort revoke family như login/refresh. UI đã thông báo xóa dữ liệu app; có thể bổ sung cleanup đồng nhất ở issue sau. Không comment PR vì không có P0/P1.
+- CI cho head mới được đọc trực tiếp trước squash merge; CI cũ trong báo cáo là lịch sử.

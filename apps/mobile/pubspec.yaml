@@ -61,6 +61,15 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  assets:
+    - assets/prototype/
+  fonts:
+    - family: Finz
+      fonts:
+        - asset: assets/prototype/asset_00.ttf
+    - family: FinzRegular
+      fonts:
+        - asset: assets/prototype/asset_02.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

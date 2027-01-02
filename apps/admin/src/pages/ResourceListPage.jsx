@@ -1,17 +1,11 @@
 import { useEffect, useState } from 'react'
-import { createApiClient } from '../api/client.js'
 import { userMessage } from '../api/errors.js'
 import { listMock } from '../api/mock.js'
-import { apiBaseUrl, useMock } from '../config.js'
-import { session } from '../auth/session.js'
+import { useMock } from '../config.js'
+import { auth } from '../auth/index.js'
 import { FilterForm } from '../components/FilterForm.jsx'
 import { Pagination } from '../components/Pagination.jsx'
 import { StatusPanel } from '../components/StatusPanel.jsx'
-
-const client = createApiClient({
-  baseUrl: apiBaseUrl,
-  getAccessToken: () => session.getAccessToken(),
-})
 
 const LIVE_PATH = {
   users: '/api/v1/admin/users',
@@ -20,7 +14,7 @@ const LIVE_PATH = {
   quizzes: '/api/v1/admin/quizzes',
 }
 
-export function ResourceListPage({ resource, title, columns }) {
+export function ResourceListPage({ resource, title, columns, client = auth.client }) {
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(20)
   const [keyword, setKeyword] = useState('')
@@ -53,7 +47,7 @@ export function ResourceListPage({ resource, title, columns }) {
     return () => {
       cancelled = true
     }
-  }, [resource, page, size, keyword, reloadKey])
+  }, [resource, page, size, keyword, reloadKey, client])
 
   return (
     <>

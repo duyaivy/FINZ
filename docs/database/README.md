@@ -24,3 +24,11 @@ bash .ai/scripts/check.sh api
 ```
 
 Tests truncate users and cascade through dependent records. Use only disposable databases. To use a different test server, set `TEST_DATABASE_URL`, `TEST_DATABASE_USERNAME`, `TEST_DATABASE_PASSWORD`. CI supplies a PostgreSQL 17 service. Schema tests exercise PostgreSQL UUIDs, uniqueness, foreign keys, JSONB, timezone conversion and repeated Flyway validation/migration. They do not infer PostgreSQL constraints from an emulation.
+
+[Learning v0.5 audit (#81)](learning-v0.5-audit.md) maps this baseline to the proposed
+learning model, records API/legacy reward gaps and BE/PO approval blockers, and specifies
+backfill/cutover/rollback checks. No v0.5 DDL is approved by that document.
+`LearningMigrationSafetyTests` independently exercises fresh V1–V4, populated V1→V4,
+failed-migration rollback and refusal to baseline untracked data. It creates and removes
+only random `issue81_<uuid>` schemas in the designated disposable test database; it does
+not execute Flyway clean or drop the public schema.

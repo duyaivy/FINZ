@@ -22,3 +22,9 @@ test('quiz mock does not include a correct option or explanation', () => {
   assert.equal(serialized.includes('correct'), false)
   assert.equal(serialized.includes('explanation'), false)
 })
+
+test('user mock matches the reviewed minimal admin DTO displayName field', () => {
+  const page = listMock('users', { keyword: 'Người học mẫu' })
+  assert.equal(page.items[0].displayName, 'Người học mẫu')
+  assert.deepEqual(Object.keys(page.items[0]).sort(), ['displayName', 'email', 'id', 'role', 'status'])
+})

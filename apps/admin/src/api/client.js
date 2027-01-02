@@ -11,25 +11,46 @@ function joinUrl(baseUrl, path) {
   return `${base}${suffix}`
 }
 
-export function createApiClient({ baseUrl = '', getAccessToken = () => null, fetchImpl = fetch } = {}) {
-  async function request(path, options = {}) {
+export function createApiClient({
+  baseUrl = '', getAccessToken = () => null, fetchImpl = fetch,
+  refreshAccessToken, onAuthenticationFailure = () => {}, getSessionGeneration = () => null,
+} = {}) {
+  async function request(path, options = {}, retried = false, requestGeneration = getSessionGeneration()) {
+    function assertCurrentSession() {
+      if (requestGeneration !== getSessionGeneration()) {
+        throw new ApiClientError({ status: 401, code: 'SESSION_ENDED' })
+      }
+    }
     const headers = {
       Accept: 'application/json',
       'X-Correlation-ID': correlationId(),
       ...(options.headers || {}),
     }
-    const token = getAccessToken()
+    const token = await getAccessToken()
+    assertCurrentSession()
     if (token) headers.Authorization = `Bearer ${token}`
 
     let response
     try {
-      response = await fetchImpl(joinUrl(baseUrl, path), { ...options, headers })
+      response = await fetchImpl(joinUrl(baseUrl, path), { credentials: 'omit', ...options, headers })
     } catch {
       throw new ApiClientError({ status: 0, code: 'NETWORK', kind: 'network' })
     }
 
     const contentType = response.headers?.get?.('content-type') || ''
-    const body = contentType.includes('application/json') ? await response.json() : null
+    let body = null
+    try {
+      if (response.status !== 204 && contentType.includes('application/json')) body = await response.json()
+    } catch {
+      throw new ApiClientError({ status: response.status, code: 'INVALID_RESPONSE', kind: 'network' })
+    }
+    assertCurrentSession()
+
+    if (response.status === 401 && token && refreshAccessToken && !retried) {
+      await refreshAccessToken(token)
+      return request(path, options, true, requestGeneration)
+    }
+    if (response.status === 401 && retried) onAuthenticationFailure(token)
 
     if (!response.ok) {
       throw new ApiClientError({

@@ -2,8 +2,8 @@ import { normalizePageRequest, toPage } from './pagination.js'
 
 const DATA = {
   users: [
-    { id: 'user-1', name: 'Người học mẫu', email: 'learner@example.com', role: 'user', status: 'active' },
-    { id: 'user-2', name: 'Quản trị mẫu', email: 'admin@example.com', role: 'admin', status: 'active' },
+    { id: 'user-1', displayName: 'Người học mẫu', email: 'learner@example.com', role: 'user', status: 'active' },
+    { id: 'user-2', displayName: 'Quản trị mẫu', email: 'admin@example.com', role: 'admin', status: 'active' },
   ],
   topics: [
     { id: 'topic-1', title: 'Tiết kiệm cơ bản', lessons: 2, status: 'published' },

@@ -31,3 +31,13 @@ Tệp nhúng đã được giải mã nguyên byte, deduplicate bằng SHA256; m
 ## Đối chiếu giao diện
 
 Ảnh HTML và Flutter web được chụp cùng viewport 390×844, device scale 1, reduced motion, dữ liệu mới. Flutter web dùng chính widget của bản Android để đối chiếu kích thước; ảnh Android được ghi riêng làm bằng chứng native. SafeArea Android thêm vùng system bars. Kiểm tra widget ở 320×640 và text scale 1.3 để phát hiện overflow.
+
+## Tổ Ong (#92)
+
+`lib/demo/hive/` chứa controller, lưu local (`shared_preferences`, key `finz.demo.hive.v1`), lobby, scene và HUD native. Ảnh `assets/game/room_{0,1,2}.png`, `actor_{0,1}.png`, 6 ảnh `room_0_day_{2..7}.png` (lịch đúng ngày) và `rooms.json` được trích từ renderer/geometry nhúng trong HTML gốc. Script local `extract-game.cjs` dùng Playwright + Chrome; không tải mã hoặc asset từ internet:
+
+```sh
+NODE_PATH=/path/to/playwright/node_modules node docs/design/extract-game.cjs docs/design/FinZ.html apps/mobile/assets/game
+```
+
+Scene native dùng nền 2.5D raster, collision/ma trận chiếu gốc, pathfinding BFS, camera theo nhân vật, zoom và hotspots riêng. Không chạy JS/HTML trong app. Đây không phải engine mesh 3D thời gian thực: xoay nhân vật, occlusion chính xác và diễn hoạt khuôn mặt WebGL không được tái hiện đầy đủ. Room images chứa NPC/tĩnh vật gốc; nhân vật người chơi tách PNG trong suốt và di chuyển native. Quy tắc ví/ngày/chi phí/lương/energy/kết quả giữ theo JS, không cộng XP cho game.

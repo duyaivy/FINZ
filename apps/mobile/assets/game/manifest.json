@@ -1,0 +1,74 @@
+[
+  {
+    "file": "actor_0.png",
+    "bytes": 26853,
+    "sha256": "f7887d4e4260feb0effdd9aa04f19e43e9799fbea9642b4ab3186e4354cba9e5",
+    "source": "docs/design/FinZ.html #playfield srcdoc; offline deterministic extraction"
+  },
+  {
+    "file": "actor_1.png",
+    "bytes": 24901,
+    "sha256": "812403e0adb20f753d6269d29d9c91a095fa5832933318328f848512a402289e",
+    "source": "docs/design/FinZ.html #playfield srcdoc; offline deterministic extraction"
+  },
+  {
+    "file": "room_0.png",
+    "bytes": 620043,
+    "sha256": "dfb3f00ccc0a3df84310decebff84a7b949056eefabf96955fb0d40d68b63cb2",
+    "source": "docs/design/FinZ.html #playfield srcdoc; offline deterministic extraction"
+  },
+  {
+    "file": "room_0_day_2.png",
+    "bytes": 620487,
+    "sha256": "fb6d758a2ac664bbbba74810579cac7e6ab1cb25c94ce0bcbf98e75496067a5a",
+    "source": "docs/design/FinZ.html #playfield srcdoc; offline deterministic extraction"
+  },
+  {
+    "file": "room_0_day_3.png",
+    "bytes": 620681,
+    "sha256": "20191944f1f51c50dbc3dd9e40e8360b3d4a3f9c39f42f247b88d0005e17fa8c",
+    "source": "docs/design/FinZ.html #playfield srcdoc; offline deterministic extraction"
+  },
+  {
+    "file": "room_0_day_4.png",
+    "bytes": 620170,
+    "sha256": "04630312f7fb3dced3aa8e10be918bf8d11cfffbfd856da7af3450d55b625a37",
+    "source": "docs/design/FinZ.html #playfield srcdoc; offline deterministic extraction"
+  },
+  {
+    "file": "room_0_day_5.png",
+    "bytes": 620585,
+    "sha256": "8f6636d999ba65a9f74ae9df916affcd8029e6f1cffac67c4a948b5436ebd6bf",
+    "source": "docs/design/FinZ.html #playfield srcdoc; offline deterministic extraction"
+  },
+  {
+    "file": "room_0_day_6.png",
+    "bytes": 620434,
+    "sha256": "e3bd46f2e526c99291c59782d55cbb1ead4fbd967bfd32baed2039f5ac8c463f",
+    "source": "docs/design/FinZ.html #playfield srcdoc; offline deterministic extraction"
+  },
+  {
+    "file": "room_0_day_7.png",
+    "bytes": 620307,
+    "sha256": "d5428450b693af75f341123ab30b7bacd37e13e0da201f31db8bd6cc6d03a5ae",
+    "source": "docs/design/FinZ.html #playfield srcdoc; offline deterministic extraction"
+  },
+  {
+    "file": "room_1.png",
+    "bytes": 690047,
+    "sha256": "d257982ef2f2b4ca5bd1311d849424feab386a5c8ed3fbff5380adab4f1c4286",
+    "source": "docs/design/FinZ.html #playfield srcdoc; offline deterministic extraction"
+  },
+  {
+    "file": "room_2.png",
+    "bytes": 611148,
+    "sha256": "edcff94e78e831e52e22a19cca724e4b83f3a8cdfb74aad218bcd2d836235859",
+    "source": "docs/design/FinZ.html #playfield srcdoc; offline deterministic extraction"
+  },
+  {
+    "file": "rooms.json",
+    "bytes": 4708,
+    "sha256": "06b0d266557079cc42297d1be8fc7e6bf97f36869c0df7eef1b26d472ce38779",
+    "source": "docs/design/FinZ.html #playfield srcdoc; offline deterministic extraction"
+  }
+]

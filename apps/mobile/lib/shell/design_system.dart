@@ -300,9 +300,17 @@ class FinzHeader extends StatelessWidget {
     child: FinzCard(
       colors: [
         Colors.white,
-        purple ? const Color(0xfff1eaff) : const Color(0xfffff1c6),
+        purple
+            ? const Color(0xfff1eaff)
+            : tooltip.startsWith('Năng lượng')
+            ? const Color(0xffdcf8e3)
+            : const Color(0xfffff1c6),
       ],
-      shadow: purple ? const Color(0xffd7c7f3) : const Color(0xffefd196),
+      shadow: purple
+          ? const Color(0xffd7c7f3)
+          : tooltip.startsWith('Năng lượng')
+          ? const Color(0xffa5dfc0)
+          : const Color(0xffefd196),
       padding: EdgeInsets.zero,
       radius: 16,
       child: TextButton(
@@ -325,6 +333,21 @@ class FinzHeader extends StatelessWidget {
           children: [
             Text(emoji, style: const TextStyle(fontSize: 19)),
             const SizedBox(width: 4),
+            if (tooltip.startsWith('Năng lượng')) ...[
+              SizedBox(
+                width: 40,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(9),
+                  child: LinearProgressIndicator(
+                    value: (energy ?? 80) / 100,
+                    minHeight: 9,
+                    color: const Color(0xff16ae6d),
+                    backgroundColor: const Color(0xffbadfce),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+            ],
             Text(label),
           ],
         ),

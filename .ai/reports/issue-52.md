@@ -111,3 +111,8 @@ Coordinator chạy lại toàn bộ `bash .ai/scripts/check.sh mobile` sau chỉ
 - Runner sau fields fix: FAIL analyzer vì3 thiếu braces trong test mới; tests50/format/APK vẫn PASS. Đã thêm braces, giữ nguyên lint rules và chạy lại runner. Không coi vòng FAIL là PASS.
 
 - Runner cuối `.ai/local/checks/20270102T043558Z-mobile-24189/`: PASS, exit0 cả dependencies/analyze/format/test/build; `No issues found!`, `+50: All tests passed!`, debug APK build thành công. Workflow guards/shell syntax/whitespace PASS. Graph local1597 nodes/2707 edges,178 source hashes, failed_sources=[], khoảng1.49MB; không absolute private paths/credential markers. Rebuild sau evidence trước commit.
+
+### Commit mã nguồn đã kiểm chứng sau tích hợp
+
+- SHA source hiện hành: `716fe862d4b3111c4fa66671a5531041d05e5eb8`; `flutter test --reporter expanded` post-commit PASS50/50, exit0. `git diff 30f62b5 HEAD -- apps/mobile` rỗng: merge backend #86 không đổi mobile đã kiểm chứng bằng full runner/native4/web build.
+- Graph sau hợp nhất backend: PASS1679 nodes/2950 edges; sẽ rebuild sau evidence để hashes mô tả đúng cây cuối. CI cho evidence head phải xanh trước Ready/squash; quan sát final-head ghi trực tiếp trong PR để không tạo SHA vòng tròn.

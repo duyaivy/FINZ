@@ -1,7 +1,7 @@
 {
-  "generated_utc": "2027-01-02T04:37:55.163832+00:00",
+  "generated_utc": "2027-01-02T04:39:07.618079+00:00",
   "graphify_version": "0.9.126",
-  "base_commit": "30f62b57f65e16cd3b5795ebcfd622134ec6bf7b",
+  "base_commit": "716fe862d4b3111c4fa66671a5531041d05e5eb8",
   "working_tree": "Source hashes describe the actual tree, including uncommitted setup docs",
   "mode": "deterministic AST + Markdown structure; no model/backend/API calls",
   "nodes": 1679,

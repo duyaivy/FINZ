@@ -22,6 +22,14 @@ class PreferencesHiveStore implements HiveStore {
       (await SharedPreferences.getInstance()).getString(key);
   @override
   Future<void> write(String json) async {
-    await (await SharedPreferences.getInstance()).setString(key, json);
+    final prefs = await SharedPreferences.getInstance();
+    final saved = await prefs.setString(key, json);
+    if (!saved) {
+      // SharedPreferences caches writes before platform commit; reload drops stale memory state.
+      try {
+        await prefs.reload();
+      } catch (_) {}
+      throw StateError('SharedPreferences.setString returned false');
+    }
   }
 }

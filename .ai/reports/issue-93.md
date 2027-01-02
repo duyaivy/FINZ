@@ -73,10 +73,10 @@ Cùng viewport390×844, DPR1, reduced motion, fixture mới:
 
 ## Commit, PR và CI
 
-- SHA commit mã nguồn đã kiểm thử: NOT RUN
+- SHA commit mã nguồn đã kiểm thử: `0f867708e7a845971df7f983af13fc65e468d305`
 - Commit evidence: commit riêng sau code; không tự ghi SHA của chính commit chứa báo cáo.
-- URL Pull Request: NOT RUN
-- CI head đã quan sát: NOT RUN
+- URL Pull Request: https://github.com/duyaivy/FINZ/pull/100
+- CI head đã quan sát: BLOCKED — [run 53265006872](https://github.com/duyaivy/FINZ/actions/runs/53265006872), head `0f867708e7a845971df7f983af13fc65e468d305`; admin/tooling PASS, api/mobile/docker pending lúc quan sát. CI final evidence head cập nhật trong PR, không tự dẫn SHA commit chứa chính báo cáo.
 - #91 final CI: [success](https://github.com/duyaivy/FINZ/actions/runs/53260107321), SHA ce4149fa4fe59d9ce88e288007b1122c36096334.
 - #92 final CI: [success](https://github.com/duyaivy/FINZ/actions/runs/53262714356), SHA 9d88236cb28fe1f1cd4083d65c96985c809c5136.
 
@@ -88,3 +88,5 @@ Cùng viewport390×844, DPR1, reduced motion, fixture mới:
 - Nét font/emoji/slider và raster khác engine, không cam kết pixel-perfect tuyệt đối; ảnh so sánh đính kèm.
 - Giới hạn2.5D của #92 kế thừa giữ nguyên; chưa realtime mesh/face/occlusion đầy đủ. Performance profile/60FPS: NOT RUN.
 - Không merge hoặc deploy; cả ba branch/worktree giữ để review.
+
+Đã chạy lại `flutter test` và `flutter analyze` trên code commit: exit0, 85 tests PASS, `No issues found!`. Workflow guards/shell syntax/whitespace PASS.

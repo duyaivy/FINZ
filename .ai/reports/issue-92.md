@@ -71,10 +71,10 @@ Các lỗi giữa quá trình: analyzer từng FAIL vì braces/unnecessary impor
 
 ## Commit, PR và CI
 
-- SHA commit mã nguồn đã kiểm thử: NOT RUN
+- SHA commit mã nguồn đã kiểm thử: `8fafaacf23042e21317fa9e945c1cc24880c0d9c`
 - Commit evidence: commit riêng sau code.
-- URL Pull Request: NOT RUN
-- CI head đã quan sát: NOT RUN
+- URL Pull Request: https://github.com/duyaivy/FINZ/pull/99
+- CI head đã quan sát: BLOCKED — [run 53262627044](https://github.com/duyaivy/FINZ/actions/runs/53262627044), head `8fafaacf23042e21317fa9e945c1cc24880c0d9c`; admin/tooling PASS, api/mobile/docker pending lúc quan sát. Kết quả final evidence head được cập nhật trong PR để không tự dẫn SHA của commit chứa báo cáo.
 - PR #98 của #91: [final head CI success](https://github.com/duyaivy/FINZ/actions/runs/53260107321), SHA ce4149fa4fe59d9ce88e288007b1122c36096334; cập nhật trong PR #98, không sửa branch nền đã publish.
 
 ## Rủi ro và giới hạn còn lại
@@ -85,3 +85,5 @@ Các lỗi giữa quá trình: analyzer từng FAIL vì braces/unnecessary impor
 - Chỉ mock local, chưa API, không Real Quest. Không merge hoặc deploy.
 
 Rà soát cuối: card “Vào Tổ Ong →” từ Home mở game Chi tiêu trực tiếp, Back về lobby, đúng onclick gốc; RED/GREEN widget test riêng cho route này.
+
+Đã chạy lại `flutter test` và `flutter analyze` trên code commit: exit0, 73 tests PASS, `No issues found!`.

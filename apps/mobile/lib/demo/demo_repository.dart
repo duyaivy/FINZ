@@ -1,6 +1,7 @@
 /// Read-only prototype fixtures. An API adapter can implement this boundary later.
 abstract interface class DemoRepository {
   String get displayName;
+  bool get transactionImagesAllowed;
   List<DemoLesson> get lessons;
 }
 
@@ -16,7 +17,9 @@ class DemoLesson {
 }
 
 class MockDemoRepository implements DemoRepository {
-  const MockDemoRepository();
+  const MockDemoRepository({this.transactionImagesAllowed = true});
+  @override
+  final bool transactionImagesAllowed;
   @override
   String get displayName => 'Dung';
   @override

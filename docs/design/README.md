@@ -41,3 +41,13 @@ NODE_PATH=/path/to/playwright/node_modules node docs/design/extract-game.cjs doc
 ```
 
 Scene native dùng nền 2.5D raster, collision/ma trận chiếu gốc, pathfinding BFS, camera theo nhân vật, zoom và hotspots riêng. Không chạy JS/HTML trong app. Đây không phải engine mesh 3D thời gian thực: xoay nhân vật, occlusion chính xác và diễn hoạt khuôn mặt WebGL không được tái hiện đầy đủ. Room images chứa NPC/tĩnh vật gốc; nhân vật người chơi tách PNG trong suốt và di chuyển native. Quy tắc ví/ngày/chi phí/lương/energy/kết quả giữ theo JS, không cộng XP cho game.
+
+## Smart Spending (#93)
+
+`lib/demo/spending/` tách repository kiểm tra ngân sách, controller mode/consent/result, adapter `ReceiptPicker` và bottom sheet native. Mock profile tương ứng `answersP[0]=2` (18–22 tuổi) cho phép mode ảnh; `DemoRepository.transactionImagesAllowed` là điểm nối eligibility khi tích hợp hồ sơ sau. Không dựng lại hồ sơ trong ticket này.
+
+Trước mua yêu cầu link http(s), ngân sách và giá tự nhập **đã gồm ship**. Không fetch link/đọc giá. Sau chi yêu cầu eligibility + consent18+ + ảnh chọn từ thư viện native; số tiền vẫn tự nhập. `image_picker 1.2.4` dùng gallery và `requestFullMetadata:false`; app chỉ giữ handle local/tên ảnh trong phiên sheet, không đọc ảnh/OCR/upload hoặc ghi Preferences/log. OS/plugin có thể dùng cache tạm; app không xóa ảnh gốc.
+
+Reset giữ mode hiện tại và xóa field/consent/handle/result; chuyển mode xóa dữ liệu, đóng/mở sheet bắt đầu từ trước mua. Callback picker muộn bị loại bằng generation/dispose guard. BigInt validate đúng ngưỡng JS safe integer trước phép trừ để web/native cùng kết quả. Giá0/sai pattern bị từ chối; budget0 hợp lệ. Kết quả bằng0 dùng màu cảnh báo giống HTML.
+
+Native smoke #93 dùng duy nhất ảnh bee fixture trong thư mục emulator `Pictures/FinZDemo93`; chọn ảnh và xác nhận Done qua Android Photo Picker thật. Nội dung ảnh không tham gia tính tiền. iOS purpose string được `plutil -lint` kiểm tra; iOS simulator chưa có trên host.

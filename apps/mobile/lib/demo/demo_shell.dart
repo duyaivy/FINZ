@@ -8,6 +8,7 @@ import 'hive/hive_controller.dart';
 import 'hive/hive_store.dart';
 import 'hive/hive_lobby.dart';
 import 'hive/hive_game.dart';
+import 'spending/spending_sheet.dart';
 
 class DemoShell extends StatefulWidget {
   const DemoShell({
@@ -110,10 +111,9 @@ class _DemoShellState extends State<DemoShell> {
                     2,
                     'Kiểm tra chi tiêu',
                     Icons.document_scanner_outlined,
-                    () => showFinzPanel(
+                    () => showSpendingCheck(
                       context,
-                      title: 'Kiểm tra chi tiêu',
-                      description: 'Bản thử nghiệm dùng giá bạn xác nhận, chưa tự đọc giá từ link.',
+                      imageAllowed: widget.repository.transactionImagesAllowed,
                     ),
                   ),
                   _nav(

@@ -59,10 +59,10 @@
 
 ## Commit, PR và CI
 
-- SHA commit mã nguồn đã kiểm thử: NOT RUN
+- SHA commit mã nguồn đã kiểm thử: `be74be8a390459c746c63a2f58d1145f1a500091`
 - Commit evidence: commit riêng sau code, không tự dẫn SHA commit chứa chính báo cáo.
-- URL Pull Request: NOT RUN
-- GitHub CI / SHA: NOT RUN
+- URL Pull Request: https://github.com/duyaivy/FINZ/pull/98
+- GitHub CI / SHA: BLOCKED — [run 53259830460](https://github.com/duyaivy/FINZ/actions/runs/53259830460), head `be74be8a390459c746c63a2f58d1145f1a500091`, lúc quan sát admin/tooling/docker PASS; api/mobile pending. Theo dõi lại head evidence trong PR, không suy diễn PASS.
 
 ## Rủi ro và giới hạn còn lại
 
@@ -71,3 +71,5 @@
 - Video/quiz thật, các màn ngoài #91, backend/Real Quest: ngoài phạm vi; không giả lập hoàn tất bài để cộng XP.
 - Release mock bị chặn đúng policy; ảnh web dùng `flutter build web --debug`. Build web release ban đầu hiển thị cấu hình không hợp lệ nên đã loại ảnh đó và chụp lại đúng chế độ; không nới gate.
 - Không merge/deploy. Tiêu đề PR tiếng Anh theo AGENTS.md/người dùng, nội dung/evidence tiếng Việt.
+
+Git push streaming lần đầu trả HTTP 401; command-scoped `http.postBuffer=52428800` và `http.version=HTTP/1.1` đã push thành công, không đổi cấu hình global. Test và analyze chạy lại trên code commit: exit 0, 58 tests PASS, `No issues found!`.

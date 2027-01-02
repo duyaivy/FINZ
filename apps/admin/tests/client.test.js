@@ -73,3 +73,36 @@ test('memory session keeps the access token and never exposes a refresh token', 
   session.clear()
   assert.equal(session.getAccessToken(), null)
 })
+
+test('memory sessions do not share credentials between instances', () => {
+  const first = createMemorySession()
+  const second = createMemorySession()
+  first.setAccessToken('first-credential')
+  assert.equal(second.getAccessToken(), null)
+  first.clear()
+})
+
+test('client refreshes a bearer 401 once and retries with the replacement token', async () => {
+  let token = 'expired'
+  let refreshes = 0
+  const client = createApiClient({
+    getAccessToken: () => token,
+    refreshAccessToken: async () => { refreshes += 1; token = 'replacement' },
+    fetchImpl: async (_url, options) => options.headers.Authorization === 'Bearer replacement'
+      ? jsonResponse(200, { id: 'allowed' })
+      : jsonResponse(401, { code: 'INVALID_CREDENTIALS' }),
+  })
+  assert.deepEqual(await client.get('/api/admin/users'), { id: 'allowed' })
+  assert.equal(refreshes, 1)
+})
+
+test('client leaves 403 distinct and never refreshes it', async () => {
+  let refreshes = 0
+  const client = createApiClient({
+    getAccessToken: () => 'valid',
+    refreshAccessToken: async () => { refreshes += 1 },
+    fetchImpl: async () => jsonResponse(403, { code: 'FORBIDDEN' }),
+  })
+  await assert.rejects(client.get('/api/admin/users'), { kind: 'forbidden' })
+  assert.equal(refreshes, 0)
+})

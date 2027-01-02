@@ -1,16 +1,10 @@
 import { useEffect, useState } from 'react'
-import { createApiClient } from '../api/client.js'
 import { userMessage } from '../api/errors.js'
-import { apiBaseUrl, useMock } from '../config.js'
-import { session } from '../auth/session.js'
+import { useMock } from '../config.js'
+import { auth } from '../auth/index.js'
 import { StatusPanel } from '../components/StatusPanel.jsx'
 
-const client = createApiClient({
-  baseUrl: apiBaseUrl,
-  getAccessToken: () => session.getAccessToken(),
-})
-
-export function DashboardPage() {
+export function DashboardPage({ client = auth.client }) {
   const [health, setHealth] = useState(null)
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -31,7 +25,7 @@ export function DashboardPage() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [client])
 
   return (
     <>

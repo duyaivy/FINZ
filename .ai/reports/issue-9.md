@@ -87,3 +87,10 @@ Smoke adapter/backend thật dùng hai tài khoản synthetic và secret runtime
 Đối chiếu dependency muộn phát hiện định nghĩa P31 ở #15; nhận định “P31 chưa có định nghĩa” trong code/evidence commit trước được thay thế bởi nội dung hiện tại. Thêm test characterization của behavior projection hiện có, không thêm thuật toán recommendation hay đọc dữ liệu mua sắm vào production. Code SHA cũ b85933b được ghi giữ như lịch sử; SHA kiểm thử hiện hành sẽ được cập nhật sau code commit bổ sung.
 
 Bổ sung P31 không thay code production. Coordinator review test/fixture và đối chiếu #1/#15/#16; cả full API test/verify64 đều exit0, log `.ai/local/checks/20261231T170327Z-api-49242/`. CI code SHA hiện hành3afc238: PASS — api/admin/mobile/docker/tooling/checks SUCCESS; [run53005410148](https://github.com/duyaivy/FINZ/actions/runs/53005410148). Release SKIPPED đúng pull_request. Quan sát này supersedes CI b85933b/9bb2059 trước phần P31; final-head evidence được ghi trong PR body.
+
+## Review và tích hợp main ngày 2027-01-02
+
+- Review mới toàn bộ code/tests/migration/docs, đối chiếu Issue #9/#1/#15/#16 và client #52; root và reviewer độc lập không phát hiện P0/P1. Phạm vi nội bộ cố định; recommendation engine/full learning và public policy vẫn thuộc các Issue/quyết định riêng, không tự phê duyệt.
+- Hợp nhất main #88/#89. Conflict OpenAPI được resolve theo cấu trúc JSON: giữ nguyên mọi path/operation/schema của cả Admin và Profile; 155 local refs resolve được. Graphify rebuild deterministic từ source hợp nhất.
+- `TEST_DATABASE_URL=jdbc:postgresql://127.0.0.1:55439/finz_review86 TEST_DATABASE_USERNAME=finz_test TEST_DATABASE_PASSWORD=test-only bash .ai/scripts/check.sh api` tại root worktree: PASS, exit 0 cả test và verify, `BUILD SUCCESS`. PostgreSQL17 disposable riêng, 73 tests, failures/errors/skipped=0.
+- Main #89 chỉ đổi admin client; source API đã test không thay đổi. Workflow/graph và CI head mới được kiểm tra trước readiness/merge. Không coi merge PR là hoàn tất recommendation engine hoặc duyệt public rollout.

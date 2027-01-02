@@ -1,10 +1,10 @@
 # Issue #17 — Admin Login và route protection
 
 - URL Issue: https://github.com/duyaivy/FINZ/issues/17
-- Agent / ngày thực hiện: Codex implementer + coordinator / 2027-01-01
+- Agent / ngày thực hiện: Codex implementer + coordinator / 2027-01-01–2027-01-02
 - Nhánh: `ai/issue-17-fe-02-p0-sprint-1-admin-login-v-route-protection`
 - Worktree: `.ai/worktrees/ai-issue-17-fe-02-p0-sprint-1-admin-login-v-route-protection`
-- Kết quả tổng thể: BLOCKED — mã nguồn và kiểm chứng local hoàn tất; coordinator cần fresh review, PR và final-head CI. Bản thiết kế BA-01/Figma chưa có để đối chiếu pixel.
+- Kết quả tổng thể: PASS — code, 37 tests, review/re-review và CI code head đã PASS. Đối chiếu BA-01/Figma và browser tới backend thật vẫn NOT RUN; quan sát CI evidence head được cập nhật trong PR.
 
 ## Tiêu chí nghiệm thu
 
@@ -17,7 +17,7 @@
 | Lưu phiên theo chính sách | PASS | Refresh nằm trong closure, access trong memory instance; browser kiểm tra localStorage/sessionStorage rỗng và reload cần login |
 | Khớp chi tiết BA-01/Figma | NOT RUN | Repo hiện chỉ có shell tạm; issue không liên kết bản thiết kế BA-01. Form accessible giữ phong cách FE-01; cần owner đối chiếu khi bàn giao thiết kế |
 | Hướng dẫn/test, không secret | PASS | README nêu provisioning, HTTPS, mock không bypass auth, memory-only và failure policy; chỉ credential tổng hợp trong test |
-| PR được review, CI hiện tại | NOT RUN | Coordinator thực hiện sau commit; không suy diễn từ kiểm chứng local |
+| PR được review, CI hiện tại | PASS | PR #89, re-review `ef53eed` không còn finding; code CI api/admin/mobile/docker/tooling/checks SUCCESS |
 
 ## Phân tích kiến trúc ban đầu
 
@@ -78,7 +78,7 @@ Thư mục làm việc mặc định cho npm: `apps/admin` trong worktree #17; r
 | Live browser → backend/PostgreSQL | NOT RUN | — | — | Browser smoke dùng fixture auth; không tuyên bố live end-to-end |
 | Graph deterministic/privacy/coverage | PASS | `bash .ai/scripts/graph.sh`; `python3 .ai/scripts/validate_graph.py` | 0 | `PASS: 150 files, 1175 nodes, 2047 edges`; `PASS: graph integrity, current source hashes and all FINZ scopes` |
 | Self-review diff/bảo mật/API | PASS | `git diff`, new files, `git diff --check`; xem ảnh evidence | 0 | Đã kiểm tra transport, role, token exposure, lifecycle races, lockfile chỉ thêm jsdom và DTO #27; không secret thật |
-| Fresh review | BLOCKED | Review độc lập tại `14f6768fe32840fb5de0e59c0ca45eb2dec4d827` | — | Hai finding Important đã sửa và tái hiện GREEN; chờ scoped re-review của coordinator |
+| Fresh review + re-review | PASS | Toàn diff `14f6768`; scoped fix `ef53eed` / root worktree | 0 | Reviewer xác nhận cả hai Important đã sửa, generation/refresh-flight isolation đúng, không còn finding mở |
 
 Log runner local cuối: `.ai/local/checks/20270101T134645Z-admin-14629/`; bảng trên giữ trích đoạn để người đọc không phụ thuộc log bị ignore. Lượt browser đầu timeout trong lúc HMR chỉnh App; coordinator chạy lại khi source ổn định và PASS, không kết luận đây là lỗi sản phẩm. Lỗi khởi tạo module và harness WebSocket đã khắc phục; không còn test/lint/build FAIL ở code cuối.
 
@@ -86,10 +86,11 @@ Log runner local cuối: `.ai/local/checks/20270101T134645Z-admin-14629/`; bản
 
 ## Commit, PR và CI
 
-- SHA commit mã nguồn đã kiểm thử: NOT RUN — coordinator điền sau commit và chạy kiểm chứng lại.
+- SHA commit mã nguồn đã kiểm thử: `ef53eedbbecbb48ff69d4dec2e35f85908d764b9`; coordinator chạy lại `npm test` PASS37/37 và reproduction reviewer PASS2/2 trên commit này.
 - Commit evidence: xem lịch sử PR; không ghi SHA chính commit chứa báo cáo vào báo cáo đó.
-- URL Pull Request: NOT RUN
-- Trạng thái GitHub CI / SHA quan sát / liên kết: NOT RUN
+- URL Pull Request: https://github.com/duyaivy/FINZ/pull/89
+- CI code commit: PASS tại `ef53eedbbecbb48ff69d4dec2e35f85908d764b9`; api/admin/mobile/docker/tooling/checks SUCCESS; release không chạy với pull_request. Run: https://github.com/duyaivy/FINZ/actions/runs/53226568088.
+- CI evidence head: coordinator ghi quan sát cuối vào PR sau khi push, không tự tham chiếu SHA báo cáo.
 - Root giữ lock và quyền publish; implementer không push, không tạo PR, không merge/deploy.
 
 ## Sửa sau review độc lập
@@ -106,7 +107,7 @@ Reviewer đọc diff tại `14f6768fe32840fb5de0e59c0ca45eb2dec4d827` và xác n
 | Repro độc lập sau sửa | PASS | `node --test /private/tmp/finz-review-17-races.cjs` / root worktree | 0 | `tests 2`, `pass 2`, `fail 0`; script tạm của reviewer, hai case đã có bản portable trong suite repo |
 | Graph sau sửa | PASS | `bash .ai/scripts/graph.sh` / root worktree | 0 | 150 files, 1176 nodes, 2049 edges; integrity/source hashes/all scopes PASS |
 
-Kết quả 37 tests và graph 1176/2049 thay thế mốc 35 tests và graph 1175/2047 trước review trong bảng lịch sử ở trên. Hai finding đã sửa; không còn failure local. Scoped re-review/PR/final-head CI vẫn do coordinator xác nhận, chưa được suy diễn PASS.
+Kết quả 37 tests và graph 1176/2049 thay thế mốc 35 tests và graph 1175/2047 trước review trong bảng lịch sử ở trên. Hai finding đã sửa; không còn failure local. Scoped re-review đã PASS tại `ef53eed`, PR #89 và code-head CI đã PASS. Final evidence-head CI được coordinator ghi trực tiếp ở PR sau quan sát.
 
 ## Rủi ro và giới hạn còn lại
 
@@ -115,4 +116,4 @@ Kết quả 37 tests và graph 1176/2049 thay thế mốc 35 tests và graph 117
 - Mỗi reload/tab mới yêu cầu login theo chính sách memory-only hiện hành. Không có “remember me” hoặc cookie BFF.
 - Logout/revoke cần network; khi thất bại chỉ bảo đảm local memory đã xóa, không tuyên bố server đã revoke. Không lưu token để retry về sau.
 - API Topics/Lessons/Quizzes phụ thuộc issue riêng; mock danh sách không cấp quyền đăng nhập.
-- Node 24.15+ phù hợp jsdom đã pin; đã chạy Node 24.18.0. CI final-head chưa có bằng chứng ở thời điểm draft.
+- Node 24.15+ phù hợp jsdom đã pin; đã chạy Node 24.18.0. Code-head CI đã PASS; final evidence-head CI được ghi ở PR sau quan sát.

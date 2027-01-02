@@ -1,4 +1,4 @@
-# Graph Report - ai-issue-17-fe-02-p0-sprint-1-admin-login-v-route-protection  (2027-01-01)
+# Graph Report - ai-issue-17-fe-02-p0-sprint-1-admin-login-v-route-protection  (2027-01-02)
 
 ## Corpus Check
 - cluster-only mode — file stats not available
@@ -9,7 +9,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `14f6768f`
+- Built from commit: `ef53eedb`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

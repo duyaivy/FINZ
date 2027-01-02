@@ -1,212 +1,138 @@
+import 'package:finz_mobile/core/api_client.dart';
+import 'package:finz_mobile/core/config.dart';
+import 'package:finz_mobile/core/mock_api.dart';
+import 'package:finz_mobile/core/session.dart';
+import 'package:finz_mobile/core/token_store.dart';
+import 'package:finz_mobile/main.dart';
+
+import 'onboarding_actions.dart';
+
+import 'package:finz_mobile/shell/home_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:finz_mobile/main.dart';
-import 'package:finz_mobile/onboarding.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
-import 'onboarding_test.dart' as fixtures;
-
-Future<void> tapText(WidgetTester tester, String text) async {
-  final finder = find.text(text);
-  if (finder.evaluate().isEmpty) {
-    await tester.scrollUntilVisible(
-      finder,
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-  }
-  await tester.ensureVisible(finder);
-  await tester.pumpAndSettle();
-  await tester.tap(finder);
-  await tester.pump();
-}
+SessionController mockSession() => SessionController(
+  api: ApiClient(
+    config: ApiConfig(baseUrl: 'http://10.0.2.2:8080', mock: true),
+    httpClient: MockApiClient(),
+  ),
+  store: MemoryTokenStore(),
+);
 
 void main() {
-  testWidgets('shell offers internal session entry and privacy context', (
+  testWidgets('auth gate, mock login, shell navigation and logout', (
     tester,
   ) async {
-    await tester.pumpWidget(const FinzApp());
-    expect(find.text('FinZ'), findsWidgets);
-    await tapText(tester, 'Phiên thử nội bộ');
+    final session = mockSession();
+    await tester.pumpWidget(FinzApp(session: session));
     await tester.pumpAndSettle();
-    expect(find.text('Địa chỉ API'), findsOneWidget);
-    expect(find.text('Access token'), findsOneWidget);
+    expect(find.text('Đăng nhập'), findsWidgets);
+    expect(find.text('Môi trường mock'), findsOneWidget);
+    expect(find.text('Khung ứng dụng người học'), findsNothing);
+    await tester.enterText(
+      find.byKey(const Key('email')),
+      'learner@example.test',
+    );
+    await tester.enterText(find.byKey(const Key('password')), 'typed-by-user');
+    await tester.tap(find.byKey(const Key('login')));
+    await tester.pumpAndSettle();
+    await completeOnboarding(tester);
+    expect(find.text('Khung ứng dụng người học'), findsOneWidget);
+    expect(find.text('Ôn tập'), findsNothing);
+    expect(find.text('Tổ Ong'), findsNothing);
+    await tester.tap(find.byTooltip('Hồ sơ'));
+    await tester.pumpAndSettle();
+    expect(find.text('XP: 0'), findsOneWidget);
+    await tester.tap(find.byTooltip('Đăng xuất'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('login')), findsOneWidget);
+    expect(session.isAuthenticated, isFalse);
   });
-  testWidgets(
-    'six steps save drafts, back restores selections, refuse accepted and goals ordered max two',
-    (tester) async {
-      final api = fixtures.MemoryApi();
-      await tester.pumpWidget(
-        FinzApp(session: fixtures.session('A'), repository: api),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Độ tuổi của bạn là?'), findsOneWidget);
-      expect(find.textContaining('quyền riêng tư'), findsOneWidget);
-      await tapText(tester, 'F. Không muốn cung cấp.');
-      await tester.pump();
-      await tapText(tester, 'Tiếp tục');
-      await tester.pumpAndSettle();
-      expect(
-        tester.getTopLeft(find.text('Hiện tại bạn đang là?')).dy,
-        greaterThanOrEqualTo(56),
-      );
-      await tapText(tester, 'Quay lại');
-      await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.check_circle), findsOneWidget);
-      await tapText(tester, 'Tiếp tục');
-      await tester.pumpAndSettle();
-      await tapText(tester, 'B. Sinh viên.');
-      await tapText(tester, 'Tiếp tục');
-      await tester.pumpAndSettle();
-      await tapText(tester, 'F. Không muốn chia sẻ.');
-      await tapText(tester, 'Tiếp tục');
-      await tester.pumpAndSettle();
-      await tapText(tester, 'B. Kiểm soát mua sắm theo cảm xúc.');
-      await tapText(tester, 'A. Quản lý thu nhập và chi tiêu hiệu quả.');
-      await tapText(tester, 'C. Xây dựng thói quen tiết kiệm.');
-      await tester.pump();
-      expect(find.text('Chỉ chọn tối đa 2 mục tiêu.'), findsOneWidget);
-      await tapText(tester, 'Tiếp tục');
-      await tester.pumpAndSettle();
-      expect(api.saves.last['answers']['Q04'], ['B', 'A']);
-      await tapText(tester, 'D. Khá tự tin và muốn nâng cao kiến thức.');
-      await tapText(tester, 'Tiếp tục');
-      await tester.pumpAndSettle();
-      await tapText(tester, 'A. Dưới 5 phút.');
-      await tapText(tester, 'Hoàn tất');
-      await tester.pumpAndSettle();
-      expect(find.text('Học tập'), findsWidgets);
-      expect(find.text('Tổ Ong'), findsNothing);
-      expect(find.text('Kiến thức: Chưa có dữ liệu'), findsOneWidget);
-      await tapText(tester, 'Hồ sơ');
-      await tester.pumpAndSettle();
-      expect(find.text('XP: 42'), findsOneWidget);
-      await tapText(tester, 'Chỉnh sửa hồ sơ');
-      await tester.pumpAndSettle();
-      expect(find.text('Độ tuổi của bạn là?'), findsOneWidget);
-      await tester.tap(find.byTooltip('Đăng xuất'));
-      await tester.pumpAndSettle();
-      expect(find.text('XP: 42'), findsNothing);
-      expect(find.text('Độ tuổi của bạn là?'), findsNothing);
-    },
-  );
-  testWidgets(
-    'server 422 shows field and retry keeps answers; completion waits for server',
-    (tester) async {
-      final api = fixtures.MemoryApi();
-      api.failure = const ApiFailure(
-        422,
-        'INVALID_ONBOARDING',
-        fields: ['answers.Q01'],
-      );
-      await tester.pumpWidget(
-        FinzApp(session: fixtures.session('A'), repository: api),
-      );
-      await tester.pumpAndSettle();
-      await tapText(tester, 'F. Không muốn cung cấp.');
-      await tapText(tester, 'Tiếp tục');
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Q01'), findsWidgets);
-      expect(find.text('Độ tuổi của bạn là?'), findsOneWidget);
-      api.failure = null;
-      await tester.drag(find.byType(ListView), const Offset(0, 1000));
-      await tester.pumpAndSettle();
-      await tapText(tester, 'Thử lại');
-      await tester.pumpAndSettle();
-      expect(api.saves.last['answers']['Q01'], 'F');
-      expect(find.text('Hiện tại bạn đang là?'), findsOneWidget);
-    },
-  );
-  testWidgets(
-    'host account change clears prior completed XP and loads new draft',
-    (tester) async {
-      final api = fixtures.MemoryApi();
-      api.data['A'] = fixtures.snapshot(
-        answers: fixtures.completeAnswers,
-        complete: true,
-        xp: 999,
-      );
-      await tester.pumpWidget(
-        FinzApp(session: fixtures.session('A'), repository: api),
-      );
-      await tester.pumpAndSettle();
-      await tapText(tester, 'Hồ sơ');
-      await tester.pumpAndSettle();
-      expect(find.text('XP: 999'), findsOneWidget);
-      await tester.pumpWidget(
-        FinzApp(session: fixtures.session('B'), repository: api),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('XP: 999'), findsNothing);
-      expect(find.text('Độ tuổi của bạn là?'), findsOneWidget);
-    },
-  );
-  testWidgets(
-    'server draft after confirm stays in onboarding and simulation requires flag',
-    (tester) async {
-      final api = DraftConfirmApi();
-      api.data['A'] = fixtures.snapshot(answers: fixtures.completeAnswers);
-      await tester.pumpWidget(
-        FinzApp(session: fixtures.session('A'), repository: api),
-      );
-      await tester.pumpAndSettle();
-      for (var i = 0; i < 5; i++) {
-        await tapText(tester, 'Tiếp tục');
-        await tester.pumpAndSettle();
-      }
-      await tapText(tester, 'Hoàn tất');
-      await tester.pumpAndSettle();
-      expect(find.text('Hồ sơ đã hoàn tất'), findsNothing);
-      final enabled = fixtures.snapshot(
-        answers: fixtures.completeAnswers,
-        complete: true,
-      );
-      enabled['featureFlags']['learningEnabled'] = false;
-      enabled['featureFlags']['simulationEnabled'] = true;
-      api.data['B'] = enabled;
-      await tester.pumpWidget(
-        FinzApp(session: fixtures.session('B'), repository: api),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Học tập'), findsNothing);
-      expect(find.text('Tổ Ong'), findsWidgets);
-      expect(find.textContaining('Tính năng đã được bật'), findsOneWidget);
-      await tester.tap(find.widgetWithText(TextButton, 'Tổ Ong'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Tính năng đã được bật'), findsOneWidget);
-    },
-  );
-  testWidgets(
-    'draft restart confirmation from old session cannot wipe new account',
-    (tester) async {
-      final api = fixtures.MemoryApi();
-      api.data['B'] = fixtures.snapshot(answers: {'Q01': 'B'});
-      await tester.pumpWidget(
-        FinzApp(session: fixtures.session('A'), repository: api),
-      );
-      await tester.pumpAndSettle();
-      await tapText(tester, 'Làm lại bản nháp');
-      await tester.pumpAndSettle();
-      await tester.pumpWidget(
-        FinzApp(session: fixtures.session('B'), repository: api),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Làm lại'));
-      await tester.pumpAndSettle();
-      expect(api.saves, isEmpty);
-      expect(api.data['B']!['answers'], {'Q01': 'B'});
-    },
-  );
-}
 
-class DraftConfirmApi extends fixtures.MemoryApi {
-  @override
-  Future<LearningSnapshot> save(
-    AuthenticatedSession session,
-    Map<String, dynamic> request,
-  ) async => LearningSnapshot.fromJson(
-    fixtures.snapshot(
-      answers: Map<String, dynamic>.from(request['answers'] as Map),
-      revision: (request['revision'] as int) + 1,
-    ),
+  testWidgets(
+    'shell navigation retains enabled review and simulation sections',
+    (tester) async {
+      final session = mockSession();
+      await session.login('learner@example.test', 'synthetic');
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomePage(
+            session: session,
+            featureFlags: const {
+              'learningEnabled': true,
+              'reviewEnabled': true,
+              'simulationEnabled': true,
+            },
+          ),
+        ),
+      );
+      await tester.tap(find.text('Ôn tập').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Thẻ ôn theo nhịp học'), findsOneWidget);
+      await tester.tap(find.text('Tổ Ong').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Tình huống mô phỏng'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      session.dispose();
+    },
   );
+
+  testWidgets('deep link home cannot bypass auth', (tester) async {
+    final session = mockSession();
+    await tester.pumpWidget(FinzApp(session: session, initialRoute: '/home'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('login')), findsOneWidget);
+    expect(find.text('Khung ứng dụng người học'), findsNothing);
+  });
+
+  testWidgets('network login failure gives safe error and re-enables submit', (
+    tester,
+  ) async {
+    final session = SessionController(
+      api: ApiClient(
+        config: ApiConfig(baseUrl: 'http://10.0.2.2:8080'),
+        httpClient: MockClient(
+          (r) async => throw http.ClientException('sensitive diagnostic'),
+        ),
+      ),
+      store: MemoryTokenStore(),
+    );
+    await tester.pumpWidget(FinzApp(session: session));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('email')),
+      'learner@example.test',
+    );
+    await tester.enterText(find.byKey(const Key('password')), 'typed-by-user');
+    await tester.tap(find.byKey(const Key('login')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Không thể kết nối'), findsOneWidget);
+    expect(find.textContaining('sensitive'), findsNothing);
+    expect(
+      tester.widget<FilledButton>(find.byKey(const Key('login'))).onPressed,
+      isNotNull,
+    );
+  });
+
+  testWidgets('form validates before making login request', (tester) async {
+    var calls = 0;
+    final session = SessionController(
+      api: ApiClient(
+        config: ApiConfig(baseUrl: 'http://10.0.2.2:8080'),
+        httpClient: MockClient((r) async {
+          calls++;
+          return http.Response('{}', 400);
+        }),
+      ),
+      store: MemoryTokenStore(),
+    );
+    await tester.pumpWidget(FinzApp(session: session));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('login')));
+    await tester.pumpAndSettle();
+    expect(find.text('Nhập email hợp lệ.'), findsOneWidget);
+    expect(calls, 0);
+  });
 }

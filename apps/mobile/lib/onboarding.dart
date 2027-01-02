@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+
+import 'package:http/http.dart' as http;
 
 import 'package:flutter/foundation.dart';
 
@@ -123,8 +124,7 @@ abstract interface class LearningRepository {
 }
 
 class HttpLearningRepository implements LearningRepository {
-  final HttpClient _client = HttpClient()
-    ..connectionTimeout = const Duration(seconds: 15);
+  final http.Client _client = http.Client();
   @override
   Future<LearningSnapshot> load(AuthenticatedSession session) =>
       _request(session, 'GET', '/api/v1/me/learning');
@@ -141,23 +141,18 @@ class HttpLearningRepository implements LearningRepository {
   ]) async {
     try {
       return await (() async {
-        final request = await _client.openUrl(
-          method,
-          session.origin.resolve(path),
-        );
-        request.followRedirects = false;
-        request.headers.set(
-          HttpHeaders.authorizationHeader,
-          'Bearer ${session.accessToken}',
-        );
-        request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+        final request = http.Request(method, session.origin.resolve(path))
+          ..followRedirects = false
+          ..headers['Authorization'] = 'Bearer ${session.accessToken}'
+          ..headers['Accept'] = 'application/json';
         if (body != null) {
-          request.headers.contentType = ContentType.json;
-          request.write(jsonEncode(body));
+          request.headers['Content-Type'] = 'application/json';
+          request.body = jsonEncode(body);
         }
-        final response = await request.close();
-        final text = await utf8.decoder.bind(response).join();
-        final json = jsonDecode(text) as Map<String, dynamic>;
+        final response = await http.Response.fromStream(
+          await _client.send(request),
+        );
+        final json = jsonDecode(response.body) as Map<String, dynamic>;
         if (response.statusCode < 200 || response.statusCode >= 300) {
           throw ApiFailure(
             response.statusCode,
@@ -174,7 +169,7 @@ class HttpLearningRepository implements LearningRepository {
       rethrow;
     } on TimeoutException {
       throw const ApiFailure(0, 'NETWORK_ERROR');
-    } on IOException {
+    } on http.ClientException {
       throw const ApiFailure(0, 'NETWORK_ERROR');
     } on FormatException {
       throw const ApiFailure(0, 'INVALID_RESPONSE');
@@ -183,7 +178,7 @@ class HttpLearningRepository implements LearningRepository {
     }
   }
 
-  void close() => _client.close(force: true);
+  void close() => _client.close();
 }
 
 class OnboardingQuestion {

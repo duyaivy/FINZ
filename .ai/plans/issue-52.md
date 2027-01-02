@@ -30,3 +30,7 @@ Phiên do #22 cấp chưa có; màn kết nối chỉ phục vụ thử nội b�
 
 ## Kết quả thực thi
 Task 1–3 hoàn tất cục bộ; runner cuối nằm trong report. Review coordinator phát hiện malformed HTTP200 answers; sửa strict snapshot parser với 11 fixture lỗi, test thật RED→GREEN. Tổng 17 test. Không có commit/push/merge/deploy từ subagent. Coordinator thực hiện publication/CI và điền SHA/PR.
+
+## Tích hợp sau review PR #90
+
+Giữ FinzApp/session/secure storage/HTTP/native policy đã merge ở #90. Chuyển form cũ sang LearnerShell và repository dùng SessionController; boundary theo account ổn định qua refresh, response cũ vẫn bị generation/epoch loại. Chỉ completed server mới mở home, cờ server điều khiển điều hướng. Giữ hai bộ tests, thêm regression login→onboarding, refresh giữ edits, logout/account switch,422 fields/409 và mock onboarding. HTTP standalone đổi sang http để giữ web mock. Không mở game/review hoặc tạo học liệu mới. Native4 smoke và web mock build chứng minh tích hợp ngoài widget test. Các quyết định public/learning runtime vẫn giữ riêng.

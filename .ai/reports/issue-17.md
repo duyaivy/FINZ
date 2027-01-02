@@ -117,3 +117,11 @@ Kết quả 37 tests và graph 1176/2049 thay thế mốc 35 tests và graph 117
 - Logout/revoke cần network; khi thất bại chỉ bảo đảm local memory đã xóa, không tuyên bố server đã revoke. Không lưu token để retry về sau.
 - API Topics/Lessons/Quizzes phụ thuộc issue riêng; mock danh sách không cấp quyền đăng nhập.
 - Node 24.15+ phù hợp jsdom đã pin; đã chạy Node 24.18.0. Code-head CI đã PASS; final evidence-head CI được ghi ở PR sau quan sát.
+
+## Review và tích hợp main ngày 2027-01-02
+
+- Review mới độc lập toàn bộ diff và source, đối chiếu Issue #17, contract Auth và API Users #88. Không phát hiện P0/P1. Reviewer bổ sung chạy `node --test tests/auth.test.js tests/client.test.js`: PASS 22/22.
+- Hợp nhất `origin/main` tại `68eddb0` vào nhánh PR #89; chỉ conflict ba Graphify artifacts. Rebuild từ toàn bộ source kết hợp bằng `bash .ai/scripts/graph.sh`, không chọn bỏ source đã merge.
+- `bash .ai/scripts/check.sh admin` tại root worktree: PASS, exit 0; `npm ci`, lint, 37 tests và build đều PASS. Typecheck riêng NOT RUN vì không có script.
+- `bash .ai/scripts/check.sh workflow`: PASS, exit 0; guards, shell syntax, whitespace.
+- Graph local validate PASS 1243 nodes / 2227 edges trước cập nhật evidence; paths tương đối, graph khoảng 1.27 MB. Rebuild lại sau evidence trước commit. CI cho head mới được kiểm tra trực tiếp trước merge; kết quả cũ trong báo cáo là lịch sử.

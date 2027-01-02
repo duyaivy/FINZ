@@ -1,0 +1,74 @@
+[
+  {
+    "file": "asset_00.ttf",
+    "mime": "font/ttf",
+    "bytes": 132148,
+    "sha256": "ad443e47990c5fc4b263693b3018b7807868263b8c42ccb1115e030158931960",
+    "source": "FinZ.html",
+    "context": "evice-width,initial-scale=1\"><title>FinZ • Hôm nay</title>\n<style>\n@font-face{font-family:N;src:url("
+  },
+  {
+    "file": "asset_01.webp",
+    "mime": "image/webp",
+    "bytes": 48686,
+    "sha256": "b155dcc112436b267020aeaa55d9e679651d6b9b25aae564e49e3c843c4e0bd8",
+    "source": "FinZ.html",
+    "context": "pace-between}.brand{display:block;flex:none;width:56px;height:59px;border-radius:25%;background:url("
+  },
+  {
+    "file": "asset_02.ttf",
+    "mime": "font/ttf",
+    "bytes": 132200,
+    "sha256": "b0885056b60511b29aa9f69198055fe3bad13e76ec8a9b9e37cd61da7b4ee1e5",
+    "source": "FinZ.html",
+    "context": "ze:12px}.road section h2{font-size:18px}.intro{min-height:120px}}\n@font-face{font-family:NR;src:url("
+  },
+  {
+    "file": "asset_03.png",
+    "mime": "image/png",
+    "bytes": 130668,
+    "sha256": "cca2ebf479536b58b8802ebcd5dcc5a2909929d69751166130b96b4b1f034fe1",
+    "source": "FinZ.html",
+    "context": "=\"FinZ\"></span><span><b>3 ngày liên tiếp</b>120 XP</span></header><div class=intro><img alt=\"\" src=\""
+  },
+  {
+    "file": "asset_04.png",
+    "mime": "image/png",
+    "bytes": 142808,
+    "sha256": "cbed2eddd0236231d1f8409a224f8221f8bb4ec66ba3ce08d5f32f2b8706f765",
+    "source": "FinZ.html",
+    "context": "n class=\"coin three\" data-i=\"three\" aria-label=\"Bài 3\">03</button>\n</div>\n<article><img alt=\"\" src=\""
+  },
+  {
+    "file": "asset_05.png",
+    "mime": "image/png",
+    "bytes": 140460,
+    "sha256": "e1985b2fc56bfd567eab4b165b0dd9b28e199e4433d9612d4f93eee077a8aecd",
+    "source": "FinZ.html",
+    "context": "comb><button style=\"left:23%;top:17%;--t:#a9e6ce;--c:#149772\" onclick=\"pickBee(0)\"><img alt=\"\" src=\""
+  },
+  {
+    "file": "asset_06.png",
+    "mime": "image/png",
+    "bytes": 1266742,
+    "sha256": "3e62e58f5b71ac108abd8f31f819c16c0d1db4672a97ed7b0a2766941df69579",
+    "source": "FinZ.html",
+    "context": "#b8dafa;--c:#357ed6\" onclick=\"pickBee(1)\"><span class=sprite style=\"--x:0%;--y:0%\"><img alt=\"\" src=\""
+  },
+  {
+    "file": "asset_07.png",
+    "mime": "image/png",
+    "bytes": 167206,
+    "sha256": "33195fa145ea0a964b994f698f2c71286031e877056461a5d0c0105dedc2ac84",
+    "source": "FinZ.html",
+    "context": "Embedded playfield art[] and beeImages[]; deduplicated by SHA256"
+  },
+  {
+    "file": "asset_08.png",
+    "mime": "image/png",
+    "bytes": 136389,
+    "sha256": "ed9189ec0bb3c34b80bbd86da656fcd8129be777a0c8346dd20fe8ee8ecaf66a",
+    "source": "FinZ.html",
+    "context": "beeImages[]; deduplicated by SHA256"
+  }
+]

@@ -9,13 +9,16 @@ import 'core/config.dart';
 import 'core/mock_api.dart';
 import 'core/session.dart';
 import 'core/token_store.dart';
+import 'demo/demo_shell.dart';
+import 'shell/design_system.dart';
 import 'shell/auth_page.dart';
 import 'shell/session_learning.dart';
 import 'shell/theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const FinzApp());
+  const demo = bool.fromEnvironment('FINZ_DEMO');
+  runApp(const FinzApp(initialRoute: demo ? '/demo' : '/auth'));
 }
 
 SessionController createSession(ApiConfig config) {
@@ -66,6 +69,7 @@ class _FinzAppState extends State<FinzApp> {
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'FinZ',
+    debugShowCheckedModeBanner: false,
     theme: finzTheme(),
     initialRoute: widget.initialRoute,
     onGenerateInitialRoutes: (name) => [_route(name)],
@@ -76,6 +80,9 @@ class _FinzAppState extends State<FinzApp> {
     settings: RouteSettings(name: name),
     builder: (_) {
       final session = _session;
+      if (name == '/demo' && session?.api.config.mock == true) {
+        return Theme(data: FinzDesign.theme(), child: const DemoShell());
+      }
       if (session == null) {
         return const Scaffold(
           body: Center(

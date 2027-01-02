@@ -37,9 +37,17 @@ class HiveController extends ChangeNotifier {
       done = false;
   String gender = 'Nữ';
   String? warning;
-  bool ready = false, _disposed = false;
+  bool ready = false,
+      _restoring = false,
+      _saveFailed = false,
+      _disposed = false;
+  bool get saveFailed => _saveFailed;
+  bool get hasUnsavedChanges => _dirtyJson != null;
+  String? _dirtyJson;
+  int _writeId = 0;
   List<Map<String, dynamic>> ledger = [];
   Future<void> _pending = Future.value();
+  Future<void>? _restoreFuture;
   int get debt =>
       (day >= 2 && !food ? 200 : 0) + (day >= 6 && !repair ? 400 : 0);
   int get total => _money.fold(0, (a, b) => a + b);
@@ -82,23 +90,52 @@ class HiveController extends ChangeNotifier {
     ledger.insert(0, {'day': day, 'text': text, 'money': List<int>.of(_money)});
   }
 
-  void _changed() {
-    warning = null;
-    final json = jsonEncode(toJson());
-    _pending = _pending.then((_) => _store.write(json)).catchError((
-      Object error,
-    ) {
-      if (!_disposed) {
-        warning =
-            'Chưa lưu được tiến độ trên thiết bị. Giữ ứng dụng mở để thử lại.';
-        notifyListeners();
+  void _enqueueWrite(String json) {
+    final id = ++_writeId;
+    _dirtyJson = json;
+    _pending = _pending.then((_) async {
+      try {
+        await _store.write(json);
+        if (id == _writeId) {
+          _dirtyJson = null;
+          _saveFailed = false;
+          warning = null;
+          if (!_disposed) notifyListeners();
+        }
+      } catch (_) {
+        if (id == _writeId) {
+          _saveFailed = true;
+          warning = 'Chưa lưu được tiến độ trên thiết bị. Giữ ứng dụng mở để thử lại.';
+          if (!_disposed) notifyListeners();
+        }
       }
     });
+  }
+
+  void _changed() {
+    _enqueueWrite(jsonEncode(toJson()));
     if (!_disposed) notifyListeners();
   }
 
+  Future<bool> retrySave() async {
+    if (_disposed) return false;
+    final json = _dirtyJson;
+    if (json == null) return !_saveFailed;
+    _enqueueWrite(json);
+    await _pending;
+    return !_saveFailed && _dirtyJson == null;
+  }
+
   Future<void> flush() => _pending;
-  Future<void> restore() async {
+  Future<void> restore() {
+    if (_restoreFuture != null) return _restoreFuture!;
+    final future = _runRestore();
+    _restoreFuture = future;
+    return future;
+  }
+
+  Future<void> _runRestore() async {
+    _restoring = true;
     try {
       final raw = await _store.read();
       if (raw != null) {
@@ -207,9 +244,12 @@ class HiveController extends ChangeNotifier {
     } catch (_) {
       warning =
           'Chưa đọc được tiến độ đã lưu. Bắt đầu lượt mới trên thiết bị này.';
+    } finally {
+      _restoring = false;
+      _restoreFuture = null;
+      ready = true;
+      if (!_disposed) notifyListeners();
     }
-    ready = true;
-    if (!_disposed) notifyListeners();
   }
 
   Map<String, dynamic> toJson() => {
@@ -234,7 +274,8 @@ class HiveController extends ChangeNotifier {
     'ledger': ledger,
   };
   bool split(int reserve, int savings) {
-    if (done ||
+    if (_restoring ||
+        done ||
         planned ||
         reserve < 0 ||
         savings < 0 ||
@@ -249,7 +290,8 @@ class HiveController extends ChangeNotifier {
   }
 
   bool transfer(int from, int to, int amount) {
-    if (done ||
+    if (_restoring ||
+        done ||
         !planned ||
         from < 0 ||
         from > 2 ||
@@ -276,7 +318,8 @@ class HiveController extends ChangeNotifier {
       HiveExpense.headphones => bought,
       HiveExpense.friend => met,
     };
-    if (done ||
+    if (_restoring ||
+        done ||
         !planned ||
         paid ||
         day < expense.firstDay ||
@@ -307,7 +350,7 @@ class HiveController extends ChangeNotifier {
   }
 
   bool rest() {
-    if (done || job > 0 || restedDay == day) return false;
+    if (_restoring || done || job > 0 || restedDay == day) return false;
     restedDay = day;
     energy = (energy + 10).clamp(0, 100);
     _changed();
@@ -315,20 +358,22 @@ class HiveController extends ChangeNotifier {
   }
 
   bool setRoom(int value) {
-    if (done || job > 0 && value != 2 || value < 0 || value > 2) return false;
+    if (_restoring || done || job > 0 && value != 2 || value < 0 || value > 2) {
+      return false;
+    }
     room = value;
     _changed();
     return true;
   }
 
   void chooseGender(String value) {
-    if (job > 0 || (value != 'Nam' && value != 'Nữ')) return;
+    if (_restoring || job > 0 || (value != 'Nam' && value != 'Nữ')) return;
     gender = value;
     _changed();
   }
 
   bool nextDay() {
-    if (done || !planned || job > 0) return false;
+    if (_restoring || done || !planned || job > 0) return false;
     if (day == 7) {
       done = true;
     } else {
@@ -341,21 +386,23 @@ class HiveController extends ChangeNotifier {
   }
 
   bool takeBasket() {
-    if (done || day < 2 || food) return false;
+    if (_restoring || done || day < 2 || food) return false;
     cart = true;
     _changed();
     return true;
   }
 
   void toggleLike() {
-    if (day == 3 && !bought && !done) {
+    if (!_restoring && day == 3 && !bought && !done) {
       liked = !liked;
       _changed();
     }
   }
 
   bool startShift() {
-    if (day != 5 || worked || energy < 25 || job > 0 || done) return false;
+    if (_restoring || day != 5 || worked || energy < 25 || job > 0 || done) {
+      return false;
+    }
     room = 2;
     job = 1;
     _changed();
@@ -363,21 +410,21 @@ class HiveController extends ChangeNotifier {
   }
 
   bool pourCoffee() {
-    if (job != 1) return false;
+    if (_restoring || job != 1) return false;
     job = 2;
     _changed();
     return true;
   }
 
   bool addMilk() {
-    if (job != 2) return false;
+    if (_restoring || job != 2) return false;
     job = 3;
     _changed();
     return true;
   }
 
   bool serveCoffee() {
-    if (job != 3 || worked || day != 5 || done) return false;
+    if (_restoring || job != 3 || worked || day != 5 || done) return false;
     worked = true;
     job = 0;
     _money[0] += 150;
@@ -388,6 +435,7 @@ class HiveController extends ChangeNotifier {
   }
 
   void reset() {
+    if (_restoring) return;
     day = 1;
     _money = [550, 300, 150];
     energy = 80;

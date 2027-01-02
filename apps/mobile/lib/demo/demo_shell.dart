@@ -39,14 +39,18 @@ class _DemoShellState extends State<DemoShell> {
   }
 
   void hive() => setState(() => index = 1);
-  void playHive() => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => Theme(
-        data: FinzDesign.theme(),
-        child: HiveGame(controller: hiveController),
+  void playHive() {
+    if (!hiveController.ready) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Theme(
+          data: FinzDesign.theme(),
+          child: HiveGame(controller: hiveController),
+        ),
       ),
-    ),
-  );
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: FinzDesign.canvas,

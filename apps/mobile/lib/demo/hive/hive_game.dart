@@ -210,20 +210,69 @@ class _HiveGameState extends State<HiveGame> {
                   top: 61,
                   left: 10,
                   right: 10,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 13,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xed492b1d),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Text(
-                      c.hint,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 13, color: Colors.white),
-                    ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 13,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xed492b1d),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(
+                          c.hint,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      if (c.warning != null)
+                        Container(
+                          margin: const EdgeInsets.only(top: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xee9b2c1a),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  c.warning!,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                              if (c.saveFailed)
+                                TextButton(
+                                  onPressed: () => unawaited(c.retrySave()),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    minimumSize: Size.zero,
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                  child: const Text('Thử lại'),
+                                ),
+                            ],
+                          ),
+                        ),
+                    ],
                   ),
                 ),
                 Positioned(

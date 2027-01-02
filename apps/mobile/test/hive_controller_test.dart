@@ -1,11 +1,28 @@
-import 'package:finz_mobile/demo/hive/hive_controller.dart';
-import 'package:flutter_test/flutter_test.dart';
-
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:finz_mobile/demo/hive/hive_controller.dart';
 import 'package:finz_mobile/demo/hive/hive_store.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _DelayedHiveStore implements HiveStore {
+  _DelayedHiveStore(this.readCompleter);
+  final Completer<String?> readCompleter;
+  int writes = 0;
+
+  @override
+  Future<String?> read() => readCompleter.future;
+
+  @override
+  Future<void> write(String json) async {
+    writes++;
+  }
+}
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   test('split conserves one million and rejects invalid allocations', () {
     final c = HiveController();
     expect(c.split(300, 150), true);
@@ -163,4 +180,115 @@ void main() {
       restored.dispose();
     },
   );
+  test('restore blocks mutations until async read completes', () async {
+    final saved = HiveController();
+    saved.split(300, 150);
+    saved.nextDay();
+    saved.pay(HiveExpense.food);
+    final snapshot = jsonEncode(saved.toJson());
+    saved.dispose();
+
+    final completer = Completer<String?>();
+    final store = _DelayedHiveStore(completer);
+    final c = HiveController(store: store);
+    final restoring = c.restore();
+
+    expect(c.ready, false);
+    expect(c.split(0, 0), false);
+    expect(c.nextDay(), false);
+    expect(c.setRoom(1), false);
+    c.chooseGender('Nam');
+    c.toggleLike();
+    c.reset();
+    expect(c.day, 1);
+    expect(c.planned, false);
+    expect(c.gender, 'Nữ');
+    expect(c.money, [550, 300, 150]);
+    expect(store.writes, 0);
+
+    completer.complete(snapshot);
+    await restoring;
+
+    expect(c.ready, true);
+    expect(c.day, 2);
+    expect(c.food, true);
+    expect(c.money, [350, 300, 150]);
+    expect(store.writes, 0);
+    c.dispose();
+  });
+  test('PreferencesHiveStore rejects false setString and retry preserves new state', () async {
+    const channel = MethodChannel('plugins.flutter.io/shared_preferences');
+    const prefKey = 'flutter.${PreferencesHiveStore.key}';
+    final initial = HiveController();
+    final backing = <String, Object>{prefKey: jsonEncode(initial.toJson())};
+    initial.dispose();
+    var failWrites = false;
+
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      switch (call.method) {
+        case 'getAll':
+          return Map<String, Object>.from(backing);
+        case 'getAllWithParameters':
+          final args = call.arguments as Map<Object?, Object?>;
+          final prefix = args['prefix'] as String? ?? '';
+          return {
+            for (final entry in backing.entries)
+              if (entry.key.startsWith(prefix)) entry.key: entry.value,
+          };
+        case 'setString':
+          if (failWrites) return false;
+          final args = call.arguments as Map<Object?, Object?>;
+          backing[args['key'] as String] = args['value'] as String;
+          return true;
+        default:
+          return null;
+      }
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+
+    final store = PreferencesHiveStore();
+    final c = HiveController(store: store);
+    await c.restore();
+    expect(c.day, 1);
+    expect(c.planned, false);
+
+    failWrites = true;
+    expect(c.split(300, 150), true);
+    expect(c.nextDay(), true);
+    await c.flush();
+
+    expect(c.saveFailed, true);
+    expect(c.hasUnsavedChanges, true);
+    expect(c.warning, isNotNull);
+    expect(c.day, 2);
+    expect(c.planned, true);
+
+    final persistedWhileFailed =
+        jsonDecode(backing[prefKey] as String) as Map<String, dynamic>;
+    expect(persistedWhileFailed['day'], 1);
+    expect(persistedWhileFailed['planned'], false);
+    expect(
+      (jsonDecode((await store.read())!) as Map<String, dynamic>)['day'],
+      1,
+    );
+
+    failWrites = false;
+    expect(await c.retrySave(), true);
+    expect(c.saveFailed, false);
+    expect(c.hasUnsavedChanges, false);
+    expect(c.warning, isNull);
+
+    final restored = HiveController(store: store);
+    await restored.restore();
+    expect(restored.day, 2);
+    expect(restored.planned, true);
+    expect(restored.money, [550, 300, 150]);
+    c.dispose();
+    restored.dispose();
+  });
 }

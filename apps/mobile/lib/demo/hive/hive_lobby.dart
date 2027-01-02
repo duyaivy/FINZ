@@ -71,10 +71,29 @@ class HiveLobby extends StatelessWidget {
                 },
               ),
             ),
+            if (!controller.ready)
+              const Text(
+                'Đang tải tiến độ đã lưu...',
+                style: TextStyle(fontSize: 11, color: FinzDesign.muted),
+              ),
             if (controller.warning != null)
-              Text(
-                controller.warning!,
-                style: const TextStyle(fontSize: 11, color: FinzDesign.muted),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      controller.warning!,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: FinzDesign.muted,
+                      ),
+                    ),
+                  ),
+                  if (controller.saveFailed)
+                    TextButton(
+                      onPressed: controller.retrySave,
+                      child: const Text('Thử lại'),
+                    ),
+                ],
               ),
           ],
         ),

@@ -6,10 +6,16 @@ import 'package:http/http.dart' as http;
 import 'config.dart';
 
 class ApiException implements Exception {
-  const ApiException(this.code, {this.status, this.correlationId});
+  const ApiException(
+    this.code, {
+    this.status,
+    this.correlationId,
+    this.fields = const [],
+  });
   final String code;
   final int? status;
   final String? correlationId;
+  final List<String> fields;
 
   String get message => switch (code) {
     'TIMEOUT' => 'Kết nối quá thời gian. Vui lòng thử lại.',
@@ -91,6 +97,8 @@ class ApiClient {
             'INVALID_CHALLENGE',
             'NOT_FOUND',
             'CONFLICT',
+            'INVALID_ONBOARDING',
+            'STALE_REVISION',
             'INTERNAL_ERROR',
             'SERVICE_UNAVAILABLE',
           };
@@ -109,6 +117,15 @@ class ApiClient {
             code,
             status: response.statusCode,
             correlationId: validId ? correlation : null,
+            fields: [
+              if (error['errors'] is List)
+                for (final entry in error['errors'] as List)
+                  if (entry is Map &&
+                      entry['field'] is String &&
+                      RegExp(r'^answers\.Q0[1-6]$')
+                          .hasMatch(entry['field'] as String))
+                    entry['field'] as String,
+            ],
           );
         }
         if (response.statusCode == 204) return {};

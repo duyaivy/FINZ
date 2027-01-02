@@ -9,6 +9,54 @@ class MockApiClient extends http.BaseClient {
   String? _access;
   String? _refresh;
   final _familyTokens = <String>{};
+  Map<String, dynamic> _answers = {};
+  var _revision = 0;
+  var _completed = false;
+
+  Map<String, dynamic> _learning() {
+    const primary = {
+      'A': 'T03',
+      'B': 'T05',
+      'C': 'T03',
+      'D': 'T01',
+      'E': 'T01',
+      'F': 'T03',
+    };
+    final goals = (_answers['Q04'] as List?) ?? [];
+    final topics = <String>{for (final code in goals) primary[code]!};
+    if (goals.isEmpty) {
+      topics.add('T01');
+    } else {
+      topics.addAll(['T01', 'T03', 'T05']);
+    }
+    return {
+      'profileRevision': _revision,
+      'onboardingVersion': '0.5',
+      'ruleVersion': '0.4',
+      'timezone': 'Asia/Ho_Chi_Minh',
+      'onboardingStatus': _completed ? 'completed' : 'draft',
+      'answers': _answers,
+      'preferredLessonCodes': [for (final topic in topics) '$topic-B01'],
+      'mastery': null,
+      'evidenceFamilyCount': 0,
+      'xpTotal': 0,
+      'badges': <String>[],
+      'lessonProgress': <Object>[],
+      'effectivePace': switch (_answers['Q06']) {
+        'A' => 'light',
+        'E' => 'flex',
+        null => null,
+        _ => 'regular',
+      },
+      'featureFlags': {
+        'learningEnabled': true,
+        'simulationEnabled': false,
+        'reviewEnabled': false,
+        'autoPace': false,
+        'legacyQuiz': false,
+      },
+    };
+  }
 
   Map<String, dynamic> _rotate() {
     _generation++;
@@ -56,6 +104,73 @@ class MockApiClient extends http.BaseClient {
         _familyTokens.clear();
       }
       return _response({}, 204);
+    }
+    if (path == '/api/v1/me/learning' || path == '/api/v1/me/onboarding') {
+      if (_access == null ||
+          request.headers['Authorization'] != 'Bearer $_access') {
+        return _response({'code': 'INVALID_CREDENTIALS'}, 401);
+      }
+      if (request.method == 'GET' && path.endsWith('/learning')) {
+        return _response(_learning(), 200);
+      }
+      if (request.method == 'PUT' && path.endsWith('/onboarding')) {
+        final raw = body['answers'];
+        final confirm = body['confirm'];
+        final revision = body['revision'];
+        if (raw is! Map<String, dynamic> ||
+            confirm is! bool ||
+            revision is! int ||
+            revision < 0 ||
+            body['onboardingVersion'] != '0.5') {
+          return _response({'code': 'INVALID_ONBOARDING'}, 422);
+        }
+        const questions = ['Q01', 'Q02', 'Q03', 'Q04', 'Q05', 'Q06'];
+        if (raw.keys.any((key) => !questions.contains(key))) {
+          return _response({'code': 'INVALID_ONBOARDING'}, 422);
+        }
+        for (final key in questions) {
+          if (!raw.containsKey(key)) {
+            if (confirm || _completed) {
+              return _response({'code': 'INVALID_ONBOARDING'}, 422);
+            }
+            continue;
+          }
+          final value = raw[key];
+          if (key == 'Q04') {
+            if (value is! List ||
+                value.length > 2 ||
+                ((confirm || _completed) && value.isEmpty) ||
+                value.toSet().length != value.length ||
+                value.any(
+                  (code) =>
+                      code is! String || !RegExp(r'^[A-F]$').hasMatch(code),
+                )) {
+              return _response({'code': 'INVALID_ONBOARDING'}, 422);
+            }
+          } else if (value is! String ||
+              !RegExp(key == 'Q01' || key == 'Q03' ? r'^[A-F]$' : r'^[A-E]$')
+                  .hasMatch(value)) {
+            return _response({'code': 'INVALID_ONBOARDING'}, 422);
+          }
+        }
+        final complete = _completed || confirm;
+        final normalized = <String, dynamic>{
+          for (final key in questions)
+            if (raw.containsKey(key)) key: raw[key],
+        };
+        final same =
+            jsonEncode(normalized) == jsonEncode(_answers) &&
+            complete == _completed;
+        if (revision > _revision || (!same && revision != _revision)) {
+          return _response({'code': 'STALE_REVISION'}, 409);
+        }
+        if (!same) {
+          _answers = normalized;
+          _completed = complete;
+          _revision++;
+        }
+        return _response(_learning(), 200);
+      }
     }
     if (request.method == 'GET' && path == '/api/health') {
       return _response({

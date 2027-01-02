@@ -4,6 +4,10 @@ import 'package:finz_mobile/core/mock_api.dart';
 import 'package:finz_mobile/core/session.dart';
 import 'package:finz_mobile/core/token_store.dart';
 import 'package:finz_mobile/main.dart';
+
+import 'onboarding_actions.dart';
+
+import 'package:finz_mobile/shell/home_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -34,15 +38,46 @@ void main() {
     await tester.enterText(find.byKey(const Key('password')), 'typed-by-user');
     await tester.tap(find.byKey(const Key('login')));
     await tester.pumpAndSettle();
+    await completeOnboarding(tester);
     expect(find.text('Khung ứng dụng người học'), findsOneWidget);
-    await tester.tap(find.text('Ôn tập').last);
+    expect(find.text('Ôn tập'), findsNothing);
+    expect(find.text('Tổ Ong'), findsNothing);
+    await tester.tap(find.byTooltip('Hồ sơ'));
     await tester.pumpAndSettle();
-    expect(find.text('Thẻ ôn theo nhịp học'), findsOneWidget);
+    expect(find.text('XP: 0'), findsOneWidget);
     await tester.tap(find.byTooltip('Đăng xuất'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('login')), findsOneWidget);
     expect(session.isAuthenticated, isFalse);
   });
+
+  testWidgets(
+    'shell navigation retains enabled review and simulation sections',
+    (tester) async {
+      final session = mockSession();
+      await session.login('learner@example.test', 'synthetic');
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomePage(
+            session: session,
+            featureFlags: const {
+              'learningEnabled': true,
+              'reviewEnabled': true,
+              'simulationEnabled': true,
+            },
+          ),
+        ),
+      );
+      await tester.tap(find.text('Ôn tập').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Thẻ ôn theo nhịp học'), findsOneWidget);
+      await tester.tap(find.text('Tổ Ong').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Tình huống mô phỏng'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      session.dispose();
+    },
+  );
 
   testWidgets('deep link home cannot bypass auth', (tester) async {
     final session = mockSession();

@@ -10,7 +10,7 @@ import 'core/mock_api.dart';
 import 'core/session.dart';
 import 'core/token_store.dart';
 import 'shell/auth_page.dart';
-import 'shell/home_page.dart';
+import 'shell/session_learning.dart';
 import 'shell/theme.dart';
 
 void main() {
@@ -95,7 +95,10 @@ class _FinzAppState extends State<FinzApp> {
             );
           }
           return session.isAuthenticated
-              ? HomePage(session: session)
+              ? AuthenticatedLearnerHome(
+                  key: ValueKey(session.user!['id']),
+                  session: session,
+                )
               : AuthPage(session: session);
         },
       );

@@ -140,3 +140,10 @@ Coordinator chạy lại `bash mvnw -B -Dtest=LearningMigrationSafetyTests test`
 - Không có bảng mới, migration mới, đổi lịch sử, merge/deploy hoặc thay dữ liệu ngoài DB test. Container test giữ chạy cho coordinator hoàn tất kiểm tra #9 rồi tự dọn tài nguyên test theo kế hoạch.
 
 Lock vẫn giữ tại thời điểm báo cáo vì D81-01..06 đang BLOCKED; PR draft là tài liệu review, chưa phải phê duyệt thiết kế hoặc lệnh triển khai.
+
+## Review và tích hợp main ngày 2027-01-02
+
+- Review mới toàn bộ audit và test, đối chiếu Issue #81 và source SQL/Flyway; reviewer độc lập không phát hiện P0/P1. Phạm vi merge chỉ audit/proposal và characterization tests V1–V4; các quyết định D81-01..06 vẫn BLOCKED, không phê duyệt hoặc triển khai DDL0.5.
+- Hợp nhất main `68eddb0`; chỉ conflict Graphify. Rebuild local từ source kết hợp, không sửa migration cũ hoặc bỏ chức năng Admin đã merge.
+- `TEST_DATABASE_URL=jdbc:postgresql://127.0.0.1:55439/finz_review TEST_DATABASE_USERNAME=finz_test TEST_DATABASE_PASSWORD=test-only bash .ai/scripts/check.sh api` tại root worktree: PASS, exit 0 cả test/verify. PostgreSQL disposable17; 65 tests, failures/errors/skipped đều 0, `BUILD SUCCESS`. Không truy cập DB thật.
+- Graph validator PASS 1240 nodes / 2221 edges trước bổ sung evidence; rebuild lại trước commit. API lint riêng NOT RUN vì không cấu hình. CI head mới kiểm tra trực tiếp trước merge.

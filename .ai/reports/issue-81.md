@@ -147,3 +147,9 @@ Lock vẫn giữ tại thời điểm báo cáo vì D81-01..06 đang BLOCKED; PR
 - Hợp nhất main `68eddb0`; chỉ conflict Graphify. Rebuild local từ source kết hợp, không sửa migration cũ hoặc bỏ chức năng Admin đã merge.
 - `TEST_DATABASE_URL=jdbc:postgresql://127.0.0.1:55439/finz_review TEST_DATABASE_USERNAME=finz_test TEST_DATABASE_PASSWORD=test-only bash .ai/scripts/check.sh api` tại root worktree: PASS, exit 0 cả test/verify. PostgreSQL disposable17; 65 tests, failures/errors/skipped đều 0, `BUILD SUCCESS`. Không truy cập DB thật.
 - Graph validator PASS 1240 nodes / 2221 edges trước bổ sung evidence; rebuild lại trước commit. API lint riêng NOT RUN vì không cấu hình. CI head mới kiểm tra trực tiếp trước merge.
+
+### Kiểm tra sau merge onboarding #86
+
+- Main `5c4b2be` đã có V5 onboarding; audit vẫn mô tả baseline V1–V4 và không phê duyệt DDL Learning0.5. README giữ cả hướng dẫn onboarding và audit.
+- Chạy lại `bash .ai/scripts/check.sh api` với DB test riêng như trên: PASS, test/verify exit0;78 tests, failures/errors/skipped=0, `BUILD SUCCESS`. Gồm V4 characterization5 tests và V5 onboarding13 tests cùng toàn bộ regression/module boundaries.
+- CI head cũ `0aabb53` PASS nhưng không dùng thay CI head sau resolve main mới; head mới phải xanh trước merge. Issue #81 giữ mở cho BE/PO chốt D81-01..06 và triển khai/kiểm chứng Learning0.5 sau này.

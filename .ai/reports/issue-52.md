@@ -116,3 +116,9 @@ Coordinator chạy lại toàn bộ `bash .ai/scripts/check.sh mobile` sau chỉ
 
 - SHA source hiện hành: `716fe862d4b3111c4fa66671a5531041d05e5eb8`; `flutter test --reporter expanded` post-commit PASS50/50, exit0. `git diff 30f62b5 HEAD -- apps/mobile` rỗng: merge backend #86 không đổi mobile đã kiểm chứng bằng full runner/native4/web build.
 - Graph sau hợp nhất backend: PASS1679 nodes/2950 edges; sẽ rebuild sau evidence để hashes mô tả đúng cây cuối. CI cho evidence head phải xanh trước Ready/squash; quan sát final-head ghi trực tiếp trong PR để không tạo SHA vòng tròn.
+
+### Đồng bộ cuối sau audit #85
+
+- Main `56b6625` đã merge audit/test #85. `apps/mobile` không thay đổi; source mobile đã PASS50/native4/web được giữ nguyên. API kết hợp78 tests/verify được kiểm chứng trong #85.
+- Rebuild Graphify từ source của tất cả PR đã merge cùng bản tích hợp này, giữ đầy đủ API/admin/mobile/docs và source hashes. Chỉ publish các artifact graph.json/GRAPH_REPORT.md/coverage.json; caches/browser output local.
+- Tài nguyên test do lượt review tạo đã dọn: API localhost, emulator, PostgreSQL disposable và cấu hình synthetic. Không thay tài nguyên/dữ liệu có sẵn. CI head cuối được ghi trong PR sau push; không merge trước khi tất cả checks bắt buộc SUCCESS.

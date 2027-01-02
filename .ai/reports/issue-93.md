@@ -90,3 +90,19 @@ Cùng viewport390×844, DPR1, reduced motion, fixture mới:
 - Không merge hoặc deploy; cả ba branch/worktree giữ để review.
 
 Đã chạy lại `flutter test` và `flutter analyze` trên code commit: exit0, 85 tests PASS, `No issues found!`. Workflow guards/shell syntax/whitespace PASS.
+
+## Đồng bộ bản vá P2 từ PR #99
+
+- Merge commit: `356e935e631ea192eee25042dffe59de80b2df9a` từ nhánh PR #99 (`ffe39bc0236aeb3caf3671e919fae96eb2458aa4`, code fix `96c38fd5496313278116c93399cd2af33fff2ce4`).
+- Bảo toàn cấu trúc stacked PR (base của PR #100 vẫn là `ai/issue-92-mb-ui-02-p0-mock-t-ong-lobby-v-gameplay-native`).
+- Mã nguồn `apps/mobile/lib/demo/demo_shell.dart` auto-merge không xung đột; xung đột chỉ nằm ở `graphify-out/*` và đã tái tạo bằng `bash .ai/scripts/graph.sh`.
+
+| Kiểm tra sau đồng bộ PR #99 | Trạng thái | Lệnh / thư mục | Mã thoát | Kết quả thực tế |
+| --- | --- | --- | --- | --- |
+| Format | PASS | `dart format --output=none --set-exit-if-changed lib test` / apps/mobile | 0 | `Formatted 43 files (0 changed)` |
+| Analyze | PASS | `flutter analyze` / apps/mobile | 0 | `No issues found! (ran in 1.4s)` |
+| Full tests | PASS | `flutter test` / apps/mobile | 0 | `+89: All tests passed!` (85 cũ + 4 regression tests từ PR #99) |
+| Android debug APK | PASS | `flutter build apk --debug` / apps/mobile | 0 | `✓ Built build/app/outputs/flutter-apk/app-debug.apk` |
+| Graphify local | PASS | `bash .ai/scripts/graph.sh && python3 .ai/scripts/validate_graph.py` / root | 0 | `PASS: graph integrity, current source hashes and all FINZ scopes (2177 nodes / 3650 edges)` |
+| Native Android smoke | NOT RUN | — | — | Chưa chạy lại emulator sau merge PR #99 |
+| GitHub CI trên head cuối | NOT RUN | — | — | Sẽ xác minh sau khi push và cập nhật trực tiếp trên PR #100 |
